@@ -1,3 +1,10 @@
+beamcam (0.3.0-1) unstable; urgency=medium
+
+  * Offers to add Beamcam's package repository, so new versions come with the
+    computer's updates.
+
+ -- Beamcam developers <linuxisbetter@tutamail.com>  Sun, 29 Nov 2026 12:00:00 +0100
+
 beamcam (0.2.0-1) unstable; urgency=medium
 
   * Helps when Secure Boot blocks the virtual camera driver.

@@ -1,0 +1,1 @@
+Tablets and foldables: held sideways, the picture no longer turns into a narrow strip. If you got the app from GitHub instead of F-Droid, it can now look for new versions after you say yes, and installs them with one tap.

@@ -1,0 +1,1 @@
+Tablets und Foldables: Quer gehalten wird das Bild nicht mehr zu einem schmalen Streifen. Wenn du die App von GitHub statt von F-Droid hast, kann sie jetzt nach neuen Versionen suchen, nachdem du Ja gesagt hast, und installiert sie mit einem Tippen.

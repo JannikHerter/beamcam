@@ -2,6 +2,18 @@
 
 What changed in each release, in plain words.
 
+## 0.3.0
+
+If you have 0.2.0 or older, install this version by hand once, on the phone and on the computer.
+After that, new versions can come by themselves.
+
+- **New versions:** Beamcam now asks whether it should look for new versions, and only looks
+  after you say yes. On the phone and on Windows, a new version installs with one tap or click.
+  On Linux, yes adds Beamcam to your computer's updates (`.deb` and `.rpm`), so new versions
+  come with your other updates. If you got the phone app from F-Droid, F-Droid keeps updating it.
+- **Tablets and foldables:** held sideways, the picture no longer turns into a narrow strip.
+- **Command line on Linux:** `beamcam stream --camera back` now really uses the back camera.
+
 ## 0.2.0
 
 - **Fedora:** Beamcam now comes as an `.rpm` for Fedora. On Fedora, **How to Install** for the
