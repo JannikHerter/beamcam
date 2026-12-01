@@ -11,5 +11,5 @@ You need Beamcam on your phone **and** on your computer.
 | Arch, Manjaro | `beamcam-{version}-1-any.pkg.tar.zst` |
 | Fedora | `beamcam-{version}-1.noarch.rpm` |
 
-Then follow [Getting started](https://github.com/JannikHerter/beamcam/blob/main/docs/user/getting-started.md).
+Then follow the guide for [Linux](https://beamcam.org/linux/) or [Windows 11](https://beamcam.org/windows/).
 `SHA256SUMS.txt` lets you check that a download is complete.

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+{{> head-links}}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Beamcam">
+<meta property="og:url" content="{{canonical}}">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<link rel="icon" href="{{root}}icon.svg">
+<link rel="preload" href="{{root}}fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{root}}style.css">
+<script>try { var t = localStorage.getItem('beamcam-theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
+{{head}}
+</head>
+<body data-page="{{page}}">
+<header class="wrap top">
+  <a class="brand" href="{{link_home}}">{{> logo}}Beamcam</a>
+  <nav class="nav" aria-label="{{nav_label}}">
+    <a data-nav="linux" href="{{link_linux}}">Linux</a>
+    <a data-nav="windows" href="{{link_windows}}">Windows 11</a>
+    <a data-nav="help" href="{{link_help}}">{{nav_help}}</a>
+    <a data-nav="questions" href="{{link_questions}}">{{nav_questions}}</a>
+  </nav>
+  <div class="top-r">
+    <a class="round lang" href="{{other_link}}" lang="{{other_lang}}" hreflang="{{other_lang}}" aria-label="{{other_label}}" title="{{other_label}}">{{other_short}}</a>
+    <button class="round theme" type="button" aria-label="{{theme_label}}" title="{{theme_title}}">
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></svg>
+    </button>
+    <a class="small" href="{{download}}">{{download_word}}</a>
+  </div>
+</header>
+
+<main>
+{{content}}
+</main>
+
+<footer><div class="wrap">
+  <span>{{footer_free}}</span>
+  <a href="{{repository}}">{{footer_source}}</a>
+  <a href="{{link_legal}}">{{footer_legal}}</a>
+  <a href="{{link_privacy}}">{{footer_privacy}}</a>
+</div></footer>
+<script src="{{root}}site.js"></script>
+</body>
+</html>

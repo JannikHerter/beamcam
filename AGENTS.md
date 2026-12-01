@@ -81,6 +81,8 @@ A webcam that lags behind the voice is broken. Prefer dropping frames over queue
     `camera.cpp` creates the camera and serves it frames over a named pipe; `video.cpp` decodes with
     Media Foundation; `convert.cpp` rotates and fits (unit tested, no Windows dependency).
   - `installer/Beamcam.iss`: Inno Setup; registers the DLL and the firewall rule. `cross/`: Linux cross-build.
+- `site/`: the website beamcam.org with the user guides, in English and German. `build.py` turns `src` into
+  plain files (see [development](docs/operations/development.md#website)); `docs/user` only links there.
 - `docs/internals/protocol.md` is the contract between the apps. `docs/internals/updates.md` is the
   one between the release (`scripts/sign-update.sh`, `repos.yml`) and the apps' updaters.
 
@@ -102,7 +104,7 @@ Before calling work done, say which of these applied:
   on Linux; on Windows the camera lives only while the app runs and the uninstaller removes the rest.
 - **Orientation and both cameras.** Portrait, landscape, front and back all produce an upright picture.
 - **Every language.** New or changed text needs its German version too; the tests catch gaps on the computer, lint on the phone.
-- **Docs.** Check whether the change makes `docs/user` guidance wrong.
+- **Guides.** Check whether the change makes the guides on the website wrong (`site/src`, English and German).
 
 ## Verifying
 

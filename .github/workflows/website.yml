@@ -1,0 +1,48 @@
+# Builds site/ and publishes it as beamcam.org: a Cloudflare Worker that only serves files (site/wrangler.jsonc). The download links point at
+# GitHub's latest release, not at the version in pyproject.toml, so a version bump on main never
+# links files that don't exist yet; after a release the site follows by itself.
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths: [site/**, assets/icon.svg, .github/workflows/website.yml]
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build and publish the website
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    # Holds the Cloudflare token, so only main can read it.
+    environment:
+      name: website
+      url: https://beamcam.org/
+    steps:
+      - uses: actions/checkout@v7
+      - name: The Cloudflare secrets are there
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: '[ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::The secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are missing."; exit 1; }'
+      - name: Build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          python3 site/build.py --strict --version "$tag"
+      - name: Publish
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4.162.0 deploy --config site/wrangler.jsonc

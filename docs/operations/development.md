@@ -202,6 +202,48 @@ same session. Screenshots come from the same trick or from QEMU's monitor.
 Remove the VM with `docker rm -f beamcam-win11 && docker volume rm beamcam-win11 && docker network rm
 beamcam-lan` (and `docker rmi dockurr/windows`).
 
+## Website
+
+The website for beamcam.org lives in `site/`. `site/build.py` turns `site/src` into plain files in
+`site/dist` (not committed); it needs Python 3.11 or newer and nothing else.
+
+    python3 site/build.py --serve     # build, then open http://localhost:8000
+
+- Every page is one file per language in `site/src/pages`; the home page is one file whose words
+  are in `site/src/strings.toml`. The build fails when a page or a word is missing in one language.
+- The user guides live here (`linux`, `windows`, `help`, `questions`); `docs/user` only links to them.
+  The Linux app opens `help/#secure-boot` from **Open Guide**, so keep that page and anchor.
+- Download links follow the version in `apps/linux/pyproject.toml`; the file names are in `site/src/site.toml`.
+- The legal notice and the privacy page take name and address from `[contact]` in `site/src/site.toml`.
+  `python3 site/build.py --strict` fails while they are empty; use it before publishing.
+
+`.github/workflows/website.yml` publishes it after every push to main that changes `site/` and
+after every release, with the download links of GitHub's latest release. CI builds it on every pull
+request. It runs on Cloudflare, as a Worker with static assets and no code (`site/wrangler.jsonc`),
+not on GitHub Pages: this repository's GitHub Pages already holds the
+[Linux repositories](#linux-repositories), and a deploy replaces everything there. Unknown
+addresses get `404.html` (or `de/404.html`). `site/src/_headers` sets the response headers.
+
+What lives outside this repository, in case it has to be set up again:
+
+- The Worker `beamcam-site` (the name in `wrangler.jsonc`) owns the custom domains `beamcam.org`
+  and `www.beamcam.org`. A deploy replaces its files, and the `routes` keep both domains attached.
+- A redirect rule in the zone (Rules → Redirect Rules, “www to beamcam.org”) sends `www.beamcam.org/…`
+  to `https://beamcam.org/…` with 301, so search engines see one site.
+- The deploy token (Cloudflare → My Profile → API Tokens, custom token): **Account → Workers Scripts →
+  Edit** (this account) and **Zone → Workers Routes → Edit** (`beamcam.org`).
+- GitHub → Settings → Environments → `website`, deployable only from `main`, with the secrets
+  `CLOUDFLARE_API_TOKEN` (the token) and `CLOUDFLARE_ACCOUNT_ID`.
+
+To publish by hand: `python3 site/build.py --strict`, then
+`CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… npx wrangler@4.162.0 deploy --config site/wrangler.jsonc`,
+or Actions → Website → Run workflow.
+
+Flathub checks an app's website at `/.well-known/org.flathub.VerifiedApps.txt`. If Beamcam goes
+there, put that file into `site/src/.well-known/` and make `build.py` copy it.
+
+Don't turn on Web Analytics or other statistics for it: the privacy page promises none.
+
 ## Releases
 
 Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`: it checks that every file says that

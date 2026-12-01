@@ -1,0 +1,74 @@
+path: de/hilfe/
+title: Hilfe: wenn etwas nicht funktioniert | Beamcam
+description: Lösungen für Beamcam: Das Handy wird nicht gefunden, die Kamera fehlt in deiner Video-App, Secure Boot blockiert die Kamera, das Bild ruckelt.
+---
+<article class="wrap doc">
+  <h1>Hilfe</h1>
+  <p class="lead">Die häufigen Probleme und was du versuchen kannst. Neu hier? Fang mit der Anleitung für <a href="{{link_linux}}">Linux</a> oder <a href="{{link_windows}}">Windows 11</a> an.</p>
+
+  <h2 id="not-found">Mein Handy erscheint nicht auf dem Computer</h2>
+  <ul>
+    <li>Beide müssen im <b>selben WLAN</b> sein. Gastnetze und manche Büro- oder Schulnetze verhindern, dass Geräte einander sehen. Verwende dein WLAN zu Hause oder den Hotspot deines Handys.</li>
+    <li>Lass die Beamcam-App auf dem Handy geöffnet, bis die Verbindung steht.</li>
+    <li>Klicke auf dem Computer auf <b>Über Adresse verbinden…</b> und gib die Adresse ein, die das Handy anzeigt, zum Beispiel <code>192.168.1.23</code>.</li>
+    <li>Eine Firewall kann die Suche blockieren. Führe unter Fedora das hier in einem Terminal aus:
+      <pre><code>sudo firewall-cmd --add-service=mdns --permanent &amp;&amp; sudo firewall-cmd --reload</code></pre>
+      Unter Windows erlaubt das Installationsprogramm sie für Beamcam; ein anderes Sicherheitsprogramm kann sie trotzdem blockieren.</li>
+  </ul>
+
+  <h2 id="not-reached">„Das Handy ist nicht erreichbar“</h2>
+  <p>Der Computer hat unter dieser Adresse kein Handy gefunden. Prüfe die Adresse auf dem Handy und ob beide im selben WLAN sind. Auch ein VPN auf dem Computer kann stören; schalte es testweise aus.</p>
+
+  <h2 id="no-camera">Meine Video-App zeigt „Beamcam“ nicht an</h2>
+  <ul>
+    <li>Starte erst die Übertragung und öffne dann die Kameraliste in der App noch einmal. Viele Apps zeigen die Kamera nur an, solange das Handy überträgt.</li>
+    <li><b>Windows:</b> Die Kamera gibt es, solange die Beamcam-App geöffnet ist. Öffne erst Beamcam, dann die andere App. Fehlt sie immer noch, öffne die <b>Einstellungen</b>, dann <b>Datenschutz &amp; Sicherheit</b> und <b>Kamera</b>: Der Kamerazugriff und der Zugriff für Desktop-Apps müssen eingeschaltet sein.</li>
+    <li><b>Linux:</b> Starte deinen Computer einmal neu, nachdem du den Treiber installiert hast.</li>
+    <li><b>Firefox unter Linux:</b> Wenn die Kamera fehlt, öffne <code>about:config</code>, setze <code>media.webrtc.camera.allow-pipewire</code> auf <code>false</code> und starte Firefox neu.</li>
+  </ul>
+
+  <h2 id="secure-boot">Secure Boot blockiert die virtuelle Kamera</h2>
+  <p>Mit Secure Boot lädt ein Linux-Computer nur Treiber, denen er vertraut. Wenn beim Einrichten der virtuellen Kamera steht, dass Secure Boot den Treiber blockiert hat, erlaube den Schlüssel des Treibers einmalig:</p>
+  <ol>
+    <li>Öffne ein Terminal, führe die Zeile für dein System aus und denk dir ein Einmalpasswort aus, wenn danach gefragt wird.
+      <ul>
+        <li>Fedora:
+          <pre><code>sudo kmodgenca -a &amp;&amp; sudo akmods --rebuild &amp;&amp; sudo mokutil --import /etc/pki/akmods/certs/public_key.der</code></pre></li>
+        <li>Ubuntu, Linux Mint, Pop!_OS:
+          <pre><code>sudo mokutil --import /var/lib/shim-signed/mok/MOK.der</code></pre></li>
+        <li>Debian:
+          <pre><code>sudo mokutil --import /var/lib/dkms/mok.pub</code></pre></li>
+        <li>Andere Systeme: Suche nach „Secure Boot“ und „v4l2loopback“ zusammen mit dem Namen deines Systems, oder schalte Secure Boot in den Firmware-Einstellungen deines Computers aus.</li>
+      </ul>
+    </li>
+    <li>Starte neu und achte auf den Bildschirm. Dieser Teil ist auf Englisch: Wenn ein blauer Bildschirm <b>Press any key</b> anzeigt, drücke innerhalb von 10 Sekunden eine Taste. Wähle <b>Enroll MOK</b>, dann <b>Continue</b> und <b>Yes</b>, gib das Passwort ein und wähle <b>Reboot</b>. Startet dein Computer stattdessen normal, wiederhole Schritt 1.</li>
+    <li>Öffne Beamcam und klicke noch einmal auf <b>Einrichten</b>.</li>
+  </ol>
+
+  <h2 id="sideways">Das Bild liegt auf der Seite oder steht auf dem Kopf</h2>
+  <p>Dreh das Handy einmal; das Bild folgt dem Handy. Das klappt auch, wenn die Drehsperre deines Handys an ist.</p>
+
+  <h2 id="stutter">Das Bild ruckelt oder friert ein</h2>
+  <ul>
+    <li>Geh näher an den WLAN-Router oder verwende den Hotspot des Handys. WLAN mit 5 GHz funktioniert am besten.</li>
+    <li>Wenn es mehrere Sekunden einfriert und der Computer meldet, dass er die Verbindung wiederherstellt, war das Handy kurz nicht im WLAN. Schalte das Energiesparen für Beamcam aus: Öffne auf dem Handy die <b>Einstellungen</b>, dann <b>Apps</b>, <b>Beamcam</b>, <b>Akku</b> und wähle <b>Uneingeschränkt</b>. Auf manchen Handys heißt es <b>Nicht eingeschränkt</b>.</li>
+  </ul>
+
+  <h2 id="language">Sprache ändern</h2>
+  <p>Beamcam verwendet die Sprache deines Handys und deines Computers. Für eine andere öffne das Menü und wähle <b>Sprache</b>, auf dem Handy oder auf dem Computer.</p>
+
+  <h2 id="undo">Alles rückgängig machen</h2>
+  <ul>
+    <li><b>Auf dem Handy:</b> Im Menü gibt es <b>Zugelassene Computer</b>. Wähle bei einem <b>Entfernen</b> oder <b>Alle entfernen</b>, dann müssen sie wieder fragen. <b>Ausschalten</b> sorgt dafür, dass das Handy nicht mehr gefunden wird.</li>
+    <li><b>Auf dem Computer:</b> Im Menü gibt es <b>Gekoppelte Handys</b>. Dort kannst du ein Handy oder alle <b>Vergessen</b>.</li>
+    <li><b>Linux:</b> <b>Virtuelle Kamera entfernen</b> im Menü entfernt die Kamera.</li>
+    <li><b>Windows:</b> Die Kamera verschwindet, wenn du Beamcam schließt. Wenn du es in den <b>Einstellungen</b> unter <b>Apps</b> deinstallierst, werden App und Kamera entfernt. Deine gekoppelten Handys bleiben für eine spätere Installation gespeichert; wähle vorher <b>Vergessen</b>, wenn du das nicht möchtest.</li>
+    <li><b>Updates:</b> <b>Nach neuen Versionen suchen</b> im Menü auf dem Handy oder dem Computer. Unter Linux entfernt das Deinstallieren von Beamcam auch seine Paketquelle.</li>
+  </ul>
+
+  <h2 id="updates">Updates</h2>
+  <p>Wie Beamcam neue Versionen bekommt, steht in der Anleitung für <a href="{{link_linux}}#updates">Linux</a> oder <a href="{{link_windows}}#updates">Windows 11</a>. Wenn ein Update nicht geladen werden konnte, prüfe, ob Handy oder Computer online sind, und versuche es erneut.</p>
+
+  <h2 id="more">Kommst du nicht weiter?</h2>
+  <p>Beschreibe <a href="{{repository}}/issues">auf der Projektseite von Beamcam</a>, was passiert. Schreib dazu, welches Handy und welchen Computer du verwendest.</p>
+</article>

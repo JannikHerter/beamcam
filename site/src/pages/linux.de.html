@@ -1,0 +1,46 @@
+path: de/linux/
+title: Android-Handy als Webcam unter Linux nutzen | Beamcam
+description: So nutzt du dein Android-Handy mit Beamcam als kabellose Webcam unter Ubuntu, Debian, Fedora, Arch und Manjaro. Kostenlos, quelloffen, ohne Kabel.
+---
+<article class="wrap doc">
+  <h1>Android-Handy als Webcam unter Linux nutzen</h1>
+  <p class="lead">Beamcam schickt die Kamera deines Handys über dein WLAN an deinen Computer. Dein Videoanruf, dein Browser und jede andere App sehen sie als ganz normale Kamera. Es ist kostenlos und in wenigen Minuten eingerichtet.</p>
+
+  <h2 id="need">Was du brauchst</h2>
+  <ul>
+    <li>Ein Android-Handy mit Android 9 oder neuer.</li>
+    <li>Einen Linux-Computer mit Ubuntu 26.04 oder neuer, Debian 13 oder neuer, Fedora, Arch oder Manjaro.</li>
+    <li>Beide im selben WLAN. Ein Hotspot vom Handy geht auch.</li>
+  </ul>
+
+  {{> phone}}
+
+  <h2 id="computer">Auf deinem Computer</h2>
+  <ol>
+    <li>Lade die Datei für dein System herunter:
+      <div class="files two">
+        <a class="file" href="{{file_deb}}"><b>Ubuntu, Debian</b><span>.deb</span></a>
+        <a class="file" href="{{file_rpm}}"><b>Fedora</b><span>.rpm</span></a>
+        <a class="file" href="{{file_arch}}"><b>Arch, Manjaro</b><span>.pkg.tar.zst</span></a>
+      </div>
+    </li>
+    <li>Öffne die Datei, um sie zu installieren. Wenn das nicht klappt, öffne ein Terminal in dem Ordner, in dem du sie gespeichert hast, und führe die Zeile für dein System aus:
+      <ul>
+        <li>Ubuntu, Debian: <code>sudo apt install ./beamcam_*.deb</code></li>
+        <li>Fedora: <code>sudo dnf install ./beamcam-*.rpm</code></li>
+        <li>Arch, Manjaro: <code>sudo pacman -U beamcam-*.pkg.tar.zst</code></li>
+      </ul>
+    </li>
+    <li>Öffne <b>Beamcam</b>. Beim ersten Mal bittet dich eine Leiste oben, die virtuelle Kamera einzurichten. Klicke auf <b>Einrichten</b> und gib dein Passwort ein. So entsteht die Kamera, die andere Apps sehen. Das machst du nur einmal.</li>
+  </ol>
+  <p>Wenn Beamcam meldet, dass der Treiber nicht installiert ist, klicke auf <b>So installierst du ihn</b>, führe den angezeigten Befehl aus und starte deinen Computer neu. Wenn es meldet, dass Secure Boot den Treiber blockiert hat, folge <a href="{{link_help}}#secure-boot">diesen Schritten</a>.</p>
+
+  {{> connect}}
+
+  <h2 id="updates">Updates</h2>
+  <p><b>Auf deinem Computer:</b> Wenn du die <code>.deb</code> oder <code>.rpm</code> installiert hast, fragt Beamcam <b>Nach neuen Versionen von Beamcam suchen?</b> Klicke auf <b>Ja</b> und gib dein Passwort ein. Neue Versionen von Beamcam kommen dann mit den anderen Updates deines Computers. Das Arch-Paket fragt nicht: Wenn du es aus dem AUR installiert hast, aktualisiert das AUR es; sonst installiere die neueste <code>.pkg.tar.zst</code> über die alte.</p>
+  {{> updates-phone}}
+  <p>Um deine Antwort zu ändern, wähle im Menü auf dem Computer oder auf dem Handy <b>Nach neuen Versionen suchen</b>. Beamcam 0.2.0 und älter fragen nicht: Installiere die neueste Version einmal von Hand, auf dem Handy und auf dem Computer.</p>
+
+  <p class="note">Etwas funktioniert nicht? Unter <a href="{{link_help}}">Hilfe</a> stehen die Lösungen, unter <a href="{{link_questions}}">Fragen</a> die kurzen Antworten.</p>
+</article>

@@ -1,0 +1,20 @@
+// The Cloudflare Worker that serves beamcam.org. It has no code, only the files build.py writes;
+// .github/workflows/website.yml deploys it with "wrangler deploy --config site/wrangler.jsonc".
+{
+  "name": "beamcam-site",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    // Unknown addresses get the nearest 404.html (de/404.html under /de/).
+    "not_found_handling": "404-page"
+  },
+  // A redirect rule of the zone sends www.beamcam.org on to beamcam.org before this Worker sees it.
+  "routes": [
+    { "pattern": "beamcam.org", "custom_domain": true },
+    { "pattern": "www.beamcam.org", "custom_domain": true }
+  ],
+  // Only beamcam.org: no second copy of the site on workers.dev for search engines to find.
+  "workers_dev": false,
+  "preview_urls": false
+}

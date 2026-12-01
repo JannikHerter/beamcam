@@ -217,7 +217,8 @@ class Window(Adw.ApplicationWindow):
             if ok:
                 self.toast(_("Virtual camera removed.") if remove else _("Virtual camera is ready."))
             elif error:
-                self._alert(_("Couldn’t Change the Virtual Camera"), _(error), virtualcam.HELPER_GUIDES.get(error))
+                guide = virtualcam.HELPER_GUIDES.get(error)
+                self._alert(_("Couldn’t Change the Virtual Camera"), _(error), _(guide) if guide else None)
 
         threading.Thread(target=work, daemon=True).start()
 
