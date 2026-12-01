@@ -1,0 +1,46 @@
+path: linux/
+title: Use your Android phone as a webcam on Linux | Beamcam
+description: How to use your Android phone as a wireless webcam on Ubuntu, Debian, Fedora, Arch and Manjaro with Beamcam. Free, open source, no cable.
+---
+<article class="wrap doc">
+  <h1>Use your Android phone as a webcam on Linux</h1>
+  <p class="lead">Beamcam sends your phone's camera to your computer over Wi-Fi. Your video call, your browser and every other app see it as a normal camera. It is free and set up in a few minutes.</p>
+
+  <h2 id="need">What you need</h2>
+  <ul>
+    <li>An Android phone with Android 9 or newer.</li>
+    <li>A Linux computer with Ubuntu 26.04 or newer, Debian 13 or newer, Fedora, Arch or Manjaro.</li>
+    <li>Both on the same Wi-Fi. A hotspot from the phone works too.</li>
+  </ul>
+
+  {{> phone}}
+
+  <h2 id="computer">On your computer</h2>
+  <ol>
+    <li>Download the file for your system:
+      <div class="files two">
+        <a class="file" href="{{file_deb}}"><b>Ubuntu, Debian</b><span>.deb</span></a>
+        <a class="file" href="{{file_rpm}}"><b>Fedora</b><span>.rpm</span></a>
+        <a class="file" href="{{file_arch}}"><b>Arch, Manjaro</b><span>.pkg.tar.zst</span></a>
+      </div>
+    </li>
+    <li>Open the file to install it. If that doesn't work, open a terminal in the folder you saved it to and run the line for your system:
+      <ul>
+        <li>Ubuntu, Debian: <code>sudo apt install ./beamcam_*.deb</code></li>
+        <li>Fedora: <code>sudo dnf install ./beamcam-*.rpm</code></li>
+        <li>Arch, Manjaro: <code>sudo pacman -U beamcam-*.pkg.tar.zst</code></li>
+      </ul>
+    </li>
+    <li>Open <b>Beamcam</b>. The first time, a bar at the top asks you to set up the virtual camera. Click <b>Set Up</b> and enter your password. This creates the camera other apps will see. You only do this once.</li>
+  </ol>
+  <p>If Beamcam says the driver isn't installed, click <b>How to Install</b>, run the command it shows and restart your computer. If it says Secure Boot blocked the driver, follow <a href="{{link_help}}#secure-boot">these steps</a>.</p>
+
+  {{> connect}}
+
+  <h2 id="updates">Updates</h2>
+  <p><b>On your computer:</b> if you installed the <code>.deb</code> or <code>.rpm</code>, Beamcam asks <b>Look for new versions of Beamcam?</b> Click <b>Yes</b> and enter your password. New versions of Beamcam then come with your computer's other updates. The Arch package doesn't ask: if you installed it from the AUR, the AUR updates it; otherwise install the newest <code>.pkg.tar.zst</code> over the old one.</p>
+  {{> updates-phone}}
+  <p>To change your answer, choose <b>Look for New Versions</b> in the menu on the computer, or <b>Look for new versions</b> on the phone. Beamcam 0.2.0 and older don't ask: install the newest version by hand once, on the phone and on the computer.</p>
+
+  <p class="note">Something not working? <a href="{{link_help}}">Help</a> has the fixes, and <a href="{{link_questions}}">Questions</a> the short answers.</p>
+</article>

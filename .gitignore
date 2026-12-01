@@ -9,3 +9,6 @@ apps/linux/packaging/arch/src/
 apps/linux/packaging/arch/pkg/
 apps/linux/packaging/arch/*.tar.gz
 *.pkg.tar.zst
+
+# The website build output (python3 site/build.py)
+site/dist/

@@ -106,6 +106,13 @@ jobs:
             "$RUNNER_TEMP"/out/*.deb "$RUNNER_TEMP"/out/*.rpm "$RUNNER_TEMP/site"
       - run: apps/linux/packaging/check-repos.sh "$RUNNER_TEMP/site" "$RUNNER_TEMP"/out/*.deb "$RUNNER_TEMP"/out/*.rpm
 
+  website:
+    name: Website (builds in both languages)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 site/build.py --strict
+
   windows-core:
     name: Windows core (C# tests, rotation tests)
     runs-on: ubuntu-24.04

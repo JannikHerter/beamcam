@@ -26,8 +26,8 @@ HELPER_MESSAGES = (
 )
 # Steps the window offers to open next to a helper message.
 HELPER_GUIDES = {
-    SECURE_BOOT_BLOCKED: "https://github.com/JannikHerter/beamcam/blob/main/docs/user/troubleshooting.md"
-    "#secure-boot-blocks-the-virtual-camera",
+    # Translated so that each language opens its own page.
+    SECURE_BOOT_BLOCKED: N_("https://beamcam.org/help/#secure-boot"),
 }
 
 

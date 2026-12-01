@@ -1,0 +1,74 @@
+path: help/
+title: Help: when something doesn't work | Beamcam
+description: Fixes for Beamcam: the phone doesn't show up, the camera is missing in your video app, Secure Boot blocks the camera, the picture stutters.
+---
+<article class="wrap doc">
+  <h1>Help</h1>
+  <p class="lead">The common problems and what to try. New here? Start with the guide for <a href="{{link_linux}}">Linux</a> or <a href="{{link_windows}}">Windows 11</a>.</p>
+
+  <h2 id="not-found">My phone doesn't show up on the computer</h2>
+  <ul>
+    <li>Both must be on the <b>same Wi-Fi</b>. Guest networks and some office or school networks stop devices from seeing each other. Use your home Wi-Fi or your phone's hotspot.</li>
+    <li>Keep the Beamcam app open on the phone until it connects.</li>
+    <li>Click <b>Connect by Address…</b> on the computer and type the address shown on the phone, for example <code>192.168.1.23</code>.</li>
+    <li>A firewall can block the search. On Fedora, run this in a terminal:
+      <pre><code>sudo firewall-cmd --add-service=mdns --permanent &amp;&amp; sudo firewall-cmd --reload</code></pre>
+      On Windows the installer allows it for Beamcam; another security program may still block it.</li>
+  </ul>
+
+  <h2 id="not-reached">“Couldn't reach the phone”</h2>
+  <p>The computer found no phone at that address. Check the address on the phone screen and that both are on the same Wi-Fi. A VPN on the computer can also get in the way; try turning yours off.</p>
+
+  <h2 id="no-camera">My video app doesn't list “Beamcam”</h2>
+  <ul>
+    <li>Start streaming first, then open the camera list in the app again. Many apps only list the camera while the phone is streaming.</li>
+    <li><b>Windows:</b> the camera exists while the Beamcam app is open. Open Beamcam first, then the other app. If it still isn't there, open <b>Settings</b>, then <b>Privacy &amp; security</b>, then <b>Camera</b>: camera access and “Let desktop apps access your camera” must be on.</li>
+    <li><b>Linux:</b> after installing the driver, restart your computer once.</li>
+    <li><b>Firefox on Linux:</b> if the camera is missing, open <code>about:config</code>, set <code>media.webrtc.camera.allow-pipewire</code> to <code>false</code> and restart Firefox.</li>
+  </ul>
+
+  <h2 id="secure-boot">Secure Boot blocks the virtual camera</h2>
+  <p>With Secure Boot on, a Linux computer only loads drivers it trusts. If setting up the virtual camera says Secure Boot blocked the driver, allow the driver's key once:</p>
+  <ol>
+    <li>Open a terminal, run the line for your system and pick a one-time password when it asks.
+      <ul>
+        <li>Fedora:
+          <pre><code>sudo kmodgenca -a &amp;&amp; sudo akmods --rebuild &amp;&amp; sudo mokutil --import /etc/pki/akmods/certs/public_key.der</code></pre></li>
+        <li>Ubuntu, Linux Mint, Pop!_OS:
+          <pre><code>sudo mokutil --import /var/lib/shim-signed/mok/MOK.der</code></pre></li>
+        <li>Debian:
+          <pre><code>sudo mokutil --import /var/lib/dkms/mok.pub</code></pre></li>
+        <li>Other systems: search for “Secure Boot” and “v4l2loopback” together with your system's name, or turn Secure Boot off in your computer's firmware settings.</li>
+      </ul>
+    </li>
+    <li>Restart and watch the screen. When a blue screen says <b>Press any key</b>, press a key within 10 seconds. Choose <b>Enroll MOK</b>, then <b>Continue</b> and <b>Yes</b>, type the password and choose <b>Reboot</b>. If your computer starts normally instead, do step 1 again.</li>
+    <li>Open Beamcam and click <b>Set Up</b> again.</li>
+  </ol>
+
+  <h2 id="sideways">The picture is sideways or upside down</h2>
+  <p>Turn the phone once; the picture follows the phone. This also works when your phone's rotation lock is on.</p>
+
+  <h2 id="stutter">The picture stutters or freezes</h2>
+  <ul>
+    <li>Move closer to the Wi-Fi router, or use the phone's hotspot. 5 GHz Wi-Fi works best.</li>
+    <li>If it freezes for several seconds and the computer says it is reconnecting, the phone briefly left the Wi-Fi. Turn off battery saving for Beamcam: on the phone, open <b>Settings</b>, then <b>Apps</b>, <b>Beamcam</b>, <b>Battery</b>, and choose <b>Unrestricted</b>.</li>
+  </ul>
+
+  <h2 id="language">Change the language</h2>
+  <p>Beamcam uses the language of your phone and of your computer. To use another one, open the menu and choose <b>Language</b>, on the phone or on the computer.</p>
+
+  <h2 id="undo">Undo everything</h2>
+  <ul>
+    <li><b>On the phone:</b> the menu has <b>Allowed computers</b>. <b>Remove</b> one, or <b>Remove all</b>, and they have to ask again. <b>Turn off</b> stops the phone from being found.</li>
+    <li><b>On the computer:</b> the menu has <b>Paired Phones</b>, where you can <b>Forget</b> one phone or all of them.</li>
+    <li><b>Linux:</b> <b>Remove Virtual Camera</b> in the menu removes the camera.</li>
+    <li><b>Windows:</b> the camera goes away when you close Beamcam. Uninstalling it in <b>Settings</b> under <b>Apps</b> removes the app and the camera. It keeps your paired phones in case you install it again, so <b>Forget</b> them first if you don't want that.</li>
+    <li><b>Updates:</b> <b>Look for new versions</b> in the menu on the phone, <b>Look for New Versions</b> on the computer. On Linux, uninstalling Beamcam also removes its repository.</li>
+  </ul>
+
+  <h2 id="updates">Updates</h2>
+  <p>How Beamcam gets new versions is in the guide for <a href="{{link_linux}}#updates">Linux</a> or <a href="{{link_windows}}#updates">Windows 11</a>. If an update didn't download, check that the phone or computer is online and try again.</p>
+
+  <h2 id="more">Still stuck?</h2>
+  <p>Describe what happens <a href="{{repository}}/issues">on the Beamcam project page</a>. Say which phone and which computer you use.</p>
+</article>

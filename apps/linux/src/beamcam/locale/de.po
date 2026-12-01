@@ -260,6 +260,9 @@ msgstr "Secure Boot hat den Treiber blockiert. Erlaube seinen Schlüssel einmali
 msgid "Open Guide"
 msgstr "Anleitung öffnen"
 
+msgid "https://beamcam.org/help/#secure-boot"
+msgstr "https://beamcam.org/de/hilfe/#secure-boot"
+
 msgid "v4l2loopback is not installed."
 msgstr "v4l2loopback ist nicht installiert."
 

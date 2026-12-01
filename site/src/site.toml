@@ -1,0 +1,23 @@
+# Settings for the website. build.py reads this file.
+
+url = "https://beamcam.org/"
+repository = "JannikHerter/beamcam"
+
+# The file names of a release. {version} becomes the version from apps/linux/pyproject.toml.
+[downloads]
+apk = "Beamcam-{version}.apk"
+exe = "Beamcam-Setup-{version}.exe"
+deb = "beamcam_{version}-1_all.deb"
+rpm = "beamcam-{version}-1.noarch.rpm"
+arch = "beamcam-{version}-1-any.pkg.tar.zst"
+
+# Shown in the legal notice (Impressum) and the privacy page. German law asks for a real
+# name and a postal address you can be reached at. While one is empty, the pages show a
+# placeholder and the build prints a warning. A line ending in _de is used on the German pages.
+[contact]
+name = "Jannik Herter"
+street = "Kettenacker Str. 34"
+city = "72539 Pfronstetten"
+country = "Germany"
+country_de = "Deutschland"
+email = "hello@beamcam.org"

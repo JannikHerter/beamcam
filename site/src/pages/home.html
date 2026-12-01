@@ -1,0 +1,87 @@
+path: {{home_path}}
+title: {{home_title}}
+description: {{home_description}}
+head: <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Beamcam","url":"https://beamcam.org/","description":"{{home_sub}}","applicationCategory":"MultimediaApplication","operatingSystem":"Android, Linux, Windows 11","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"license":"https://www.gnu.org/licenses/gpl-3.0.html"}</script>
+---
+{{> art}}
+<section class="wrap hero">
+  <h1>{{home_h1}}</h1>
+  <p class="sub">{{home_sub}}</p>
+  <div class="get">
+    <a class="btn primary" data-for="any" href="#download">{{get_free}}</a>
+    <a class="btn primary" data-for="windows" hidden href="{{file_exe}}">{{get_windows}}</a>
+    <a class="btn primary" data-for="deb" hidden href="{{file_deb}}">{{get_deb}}</a>
+    <a class="btn primary" data-for="rpm" hidden href="{{file_rpm}}">{{get_rpm}}</a>
+    <a class="btn primary" data-for="android" hidden href="{{file_apk}}">{{get_android}}</a>
+    <a class="btn" data-for="windows deb rpm" hidden href="#download">{{get_phone_too}}</a>
+    <a class="btn" data-for="android" hidden href="#download">{{get_computer_too}}</a>
+  </div>
+</section>
+
+<div class="wrap trio">
+  <figure class="tile">
+    <div class="frame">
+      <div class="cmp">
+        <div class="cmp-bad"><svg class="cmp-img" viewBox="0 0 960 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#scene"/></svg><svg class="cmp-grain" aria-hidden="true"><rect width="100%" height="100%" filter="url(#grain)"/></svg></div>
+        <svg class="cmp-img cmp-good" viewBox="0 0 960 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="{{art_compare}}"><use href="#scene"/></svg>
+        <span class="cmp-tag cmp-tag-l">{{tag_laptop}}</span>
+        <span class="cmp-tag cmp-tag-r">{{tag_phone}}</span>
+        <div class="cmp-line"><span class="cmp-knob"></span></div>
+        <input class="cmp-range" type="range" min="0" max="100" value="50" aria-label="{{slider_label}}">
+      </div>
+      <div class="ph" aria-hidden="true"><svg class="cmp-img" viewBox="0 0 960 600" preserveAspectRatio="xMidYMid slice"><use href="#scene"/></svg><span class="live"><i></i></span></div>
+    </div>
+    <figcaption><h2>{{tile1_title}}</h2><p>{{tile1_text}}</p></figcaption>
+  </figure>
+  <figure class="tile">
+    <div class="frame">
+      <svg class="pic" viewBox="0 0 960 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="{{art_hands}}"><use href="#v-hands"/></svg>
+      <div class="ph" aria-hidden="true"><svg class="cmp-img" viewBox="0 0 960 600" preserveAspectRatio="xMidYMid slice"><use href="#v-hands"/></svg><span class="live"><i></i></span></div>
+    </div>
+    <figcaption><h2>{{tile2_title}}</h2><p>{{tile2_text}}</p></figcaption>
+  </figure>
+  <figure class="tile">
+    <div class="frame">
+      <svg class="pic" viewBox="0 0 960 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="{{art_room}}"><use href="#v-room"/></svg>
+      <div class="ph" aria-hidden="true"><svg class="cmp-img" viewBox="538 0 292 600" preserveAspectRatio="xMidYMid slice"><use href="#v-room" width="960" height="600"/></svg><span class="live"><i></i></span></div>
+    </div>
+    <figcaption><h2>{{tile3_title}}</h2><p>{{tile3_text}}</p></figcaption>
+  </figure>
+</div>
+
+<section class="wrap why" aria-label="{{why_label}}">
+  <div><h2>{{why1_title}}</h2><p>{{why1_text}}</p></div>
+  <div><h2>{{why2_title}}</h2><p>{{why2_text}}</p></div>
+  <div><h2>{{why3_title}}</h2><p>{{why3_text}}</p></div>
+  <div><h2>{{why4_title}}</h2><p>{{why4_text}}</p></div>
+</section>
+
+<section class="steps" aria-label="{{steps_label}}">
+  <ol class="wrap">
+    <li>{{step1}}</li>
+    <li>{{step2}}</li>
+    <li>{{step3}}</li>
+    <li>{{step4}}</li>
+  </ol>
+</section>
+
+<section class="wrap dl" id="download">
+  <h2>{{dl_title}}</h2>
+  <div class="dl-grid">
+    <div class="dl-col">
+      <h3>{{dl_phone}}</h3>
+      <div class="files"><a class="file" href="{{file_apk}}"><b>Android</b><span>.apk</span></a></div>
+      <p class="scan"><img src="{{root}}qr.svg" alt="{{dl_qr}}" width="72" height="72"><span>{{dl_scan}}</span></p>
+    </div>
+    <div class="dl-col">
+      <h3>{{dl_computer}}</h3>
+      <div class="files two">
+        <a class="file" href="{{file_exe}}"><b>Windows 11</b><span>.exe</span></a>
+        <a class="file" href="{{file_deb}}"><b>Ubuntu, Debian</b><span>.deb</span></a>
+        <a class="file" href="{{file_rpm}}"><b>Fedora</b><span>.rpm</span></a>
+        <a class="file" href="{{file_arch}}"><b>Arch, Manjaro</b><span>.pkg.tar.zst</span></a>
+      </div>
+    </div>
+  </div>
+  <p class="dl-note">{{dl_note}} {{dl_how}} <a href="{{link_linux}}">Linux</a> · <a href="{{link_windows}}">Windows 11</a> · <a href="{{link_help}}">{{nav_help}}</a></p>
+</section>

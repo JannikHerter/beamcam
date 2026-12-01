@@ -2,8 +2,9 @@
 
 ## Using Beamcam
 
-- [Getting started](./user/getting-started.md)
-- [Troubleshooting](./user/troubleshooting.md)
+The guides are on [beamcam.org](https://beamcam.org/): [Linux](https://beamcam.org/linux/),
+[Windows 11](https://beamcam.org/windows/), [help](https://beamcam.org/help/) and
+[questions](https://beamcam.org/questions/). Their text is in [`site/src`](../site/src).
 
 ## Working on Beamcam
 
