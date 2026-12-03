@@ -29,6 +29,9 @@ class UdpLink(
     val punched = CompletableDeferred<Unit>()
     @Volatile var lastFeedbackAt = clock()
         private set
+    /** Frames the computer gave up on so far, from its latest FEEDBACK. */
+    @Volatile var reportedLosses = 0L
+        private set
     /** Datagrams that could not be sent, for logs and tests. */
     @Volatile var failedSends = 0L
         private set
@@ -93,6 +96,7 @@ class UdpLink(
             val feedback = parseFeedback(plaintext) ?: continue
             val now = clock()
             lastFeedbackAt = now
+            reportedLosses = feedback.lost
             if (target == null) {
                 target = packet.socketAddress
                 punched.complete(Unit)

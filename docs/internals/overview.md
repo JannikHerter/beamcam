@@ -58,10 +58,14 @@ A UDP send error is just a lost datagram (`UdpLink.kt`); only the heartbeat or T
 
 - Camera2 renders straight into the encoder's input surface; no pixel data passes through app code.
 - The phone prepends SPS/PPS to every keyframe, so the computer can start decoding at any keyframe.
-- Latency beats completeness: when the socket backs up, the phone drops frames until the next
-  keyframe and asks the encoder for one; the computer's queues are leaky and keep two buffers.
-  The phone caps the socket's send buffer, because Android's autotuned buffers hold seconds of
-  video during a Wi-Fi stall and replay it afterwards as a long freeze.
+- Latency beats completeness. The phone keeps at most ~0.2 s of video unsent: once 3 frames wait,
+  it pauses the encoder's input (camera frames are skipped before encoding, so nothing needs a new
+  keyframe) until the queue is empty, and the socket's send buffer holds ~0.1 s at the current bitrate.
+  Android's autotuned buffers held seconds of video and replayed it as a long freeze. Each such
+  backup lowers the bitrate (`BitrateController.kt`) to what got through, never below 0.5 Mbit/s;
+  calm seconds raise it again by 20% up to 4 Mbit/s. Measured on a 2.4 GHz link carrying ~0.5–0.8 Mbit/s,
+  this took lag from ~6.5 s to ~0.15 s and frame rate from 5 to 24 fps. The computer's queues are
+  leaky and keep two buffers.
 - No `videorate` on the computer: it holds each frame until the next arrives (one frame of
   latency). The frame rate is declared in the `appsrc` caps instead.
 - The phone sends frames in sensor orientation plus a `rotation`. The computer rotates and then

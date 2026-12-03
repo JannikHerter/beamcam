@@ -109,4 +109,5 @@ stale video).
 - `flags`: bit 0 keyframe, bit 1 codec config (never sent alone).
 - Every keyframe starts with SPS and PPS, so decoding can begin at any keyframe.
 - Frames are in sensor orientation. Rotating clockwise by CAMERA `rotation` makes them upright.
-- The phone may skip frames up to the next keyframe when the network is slow.
+- When the network is slow the phone lowers its bitrate and skips camera frames before encoding,
+  so frames may arrive less often than `fps`. If its queue still fills up, it skips frames up to the next keyframe.

@@ -92,6 +92,16 @@ class CameraStreamer(
         encoder?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) })
     }
 
+    /** Changes the encoder's target bitrate on the fly. */
+    fun setBitrate(bitsPerSecond: Int) = handler.post {
+        encoder?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bitsPerSecond) })
+    }
+
+    /** While paused, camera frames are dropped before the encoder; it goes on from the last frame. */
+    fun pauseInput(paused: Boolean) = handler.post {
+        encoder?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_SUSPEND, if (paused) 1 else 0) })
+    }
+
     fun release() {
         handler.post {
             released = true
