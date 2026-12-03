@@ -2,6 +2,20 @@
 
 What changed in each release, in plain words.
 
+## 0.4.0
+
+Update the phone and the computer together: with this phone app, a computer on 0.3.0 can take up
+to 10 seconds to catch up when its picture falls behind.
+
+- **See yourself on the phone:** while streaming, the phone shows what the camera sends, like a
+  camera app, with buttons to switch camera, stop, or hide the picture.
+- **Every camera:** **Choose camera** in the phone's menu lists all the cameras Android lets apps
+  use, like a wide angle one. Front and back each remember the one you picked.
+- **Slow Wi-Fi:** on a slow connection the picture gets softer instead of lagging seconds behind
+  your voice, and it stutters less.
+- **Website:** [beamcam.org](https://beamcam.org) now has the downloads and the guides, in English
+  and German.
+
 ## 0.3.0
 
 If you have 0.2.0 or older, install this version by hand once, on the phone and on the computer.

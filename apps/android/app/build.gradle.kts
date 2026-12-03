@@ -21,8 +21,8 @@ android {
         applicationId = "org.beamcam"
         minSdk = 28
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
     }
 
     // The release key comes from the environment (the release workflow, or a maintainer's shell).

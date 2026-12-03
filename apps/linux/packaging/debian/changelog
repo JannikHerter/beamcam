@@ -1,3 +1,10 @@
+beamcam (0.4.0-1) unstable; urgency=medium
+
+  * Catches up faster when the picture falls behind, and stutters less on
+    slow Wi-Fi.
+
+ -- Beamcam developers <linuxisbetter@tutamail.com>  Thu, 03 Dec 2026 12:00:00 +0100
+
 beamcam (0.3.0-1) unstable; urgency=medium
 
   * Offers to add Beamcam's package repository, so new versions come with the

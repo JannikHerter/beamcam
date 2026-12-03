@@ -1,0 +1,1 @@
+While streaming, the phone shows what the camera sends, like a camera app, with buttons to switch camera, stop, or hide the picture. Choose camera in the menu lists all your phone's cameras, like a wide angle one. On slow Wi-Fi the picture gets softer instead of lagging behind your voice, and it stutters less.

@@ -1,0 +1,1 @@
+Beim Streamen zeigt das Handy, was die Kamera sendet, wie eine Kamera-App, mit Knöpfen, um die Kamera zu wechseln, zu stoppen oder das Bild auszublenden. „Kamera auswählen“ im Menü zeigt alle Kameras deines Handys, etwa eine Weitwinkelkamera. Bei langsamem WLAN wird das Bild weicher, statt deiner Stimme hinterherzuhinken, und es ruckelt weniger.
