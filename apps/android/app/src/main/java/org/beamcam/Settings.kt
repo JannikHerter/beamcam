@@ -26,6 +26,11 @@ class Settings(context: Context) {
         get() = runCatching { Facing.valueOf(prefs.getString(KEY_FACING, null) ?: "") }.getOrDefault(Facing.FRONT)
         set(value) = prefs.edit { putString(KEY_FACING, value.name) }
 
+    /** The camera picked in "Choose camera"; used while [facing] is its side, else that side's main camera. */
+    var cameraId: String?
+        get() = prefs.getString(KEY_CAMERA, null)
+        set(value) = prefs.edit { putString(KEY_CAMERA, value) }
+
     /** Whether the app shows the camera picture while streaming. */
     var showPreview: Boolean
         get() = prefs.getBoolean(KEY_SHOW_PREVIEW, true)
@@ -69,6 +74,7 @@ class Settings(context: Context) {
         // Protocol 1 trusted plain client ids; they grant nothing now and are dropped on the next change.
         const val KEY_LEGACY_TRUSTED = "trusted_clients"
         const val KEY_FACING = "facing"
+        const val KEY_CAMERA = "camera"
         const val KEY_CHECK_UPDATES = "check_updates"
         const val KEY_SHOW_PREVIEW = "show_preview"
         // Settings objects in the service and the activity share one file.
