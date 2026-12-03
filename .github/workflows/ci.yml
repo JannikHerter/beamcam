@@ -30,7 +30,11 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew testDebugUnitTest lintDebug assembleDebug
+      # assembleRelease (debug-signed without the key) catches release-only breakage before a tag,
+      # and puts the dependencies only release builds need into the Gradle cache that release.yml
+      # restores. Without it every release downloaded them fresh, and Maven Central's rate limit
+      # (HTTP 429) for shared runners failed the release.
+      - run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
