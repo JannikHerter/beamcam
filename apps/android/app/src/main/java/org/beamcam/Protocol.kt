@@ -20,6 +20,7 @@ object Protocol {
     const val CAMERA: Int = 0x05
     const val PENDING: Int = 0x06
     const val SET_CAMERA: Int = 0x10
+    const val SEND_KEYFRAME: Int = 0x11
 
     const val FLAG_KEYFRAME = 0x01
     const val FLAG_CONFIG = 0x02

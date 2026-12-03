@@ -2,7 +2,8 @@ namespace Beamcam;
 
 /// <summary>Decodes with Windows' H.264 decoder (Media Foundation) on its own thread and feeds the
 /// virtual camera and the preview. Prefers dropping frames over queueing them: when decoding falls
-/// behind, everything queued is dropped and decoding restarts at the next keyframe.</summary>
+/// behind, everything queued is dropped and decoding restarts at the next keyframe, which the
+/// controller asks the phone for once the decoder is free.</summary>
 public sealed class NativeVideoOutput(VirtualCamera? camera, Action<string> onError) : IVideoOutput
 {
     public const int PreviewWidth = VirtualCamera.Width / 2;
@@ -17,6 +18,7 @@ public sealed class NativeVideoOutput(VirtualCamera? camera, Action<string> onEr
     IntPtr _video;
     volatile int _rotation;
     volatile bool _stopping;
+    volatile bool _decoding;
     bool _skipToKeyframe = true;
 
     public void Start(StreamInfo info)
@@ -38,24 +40,26 @@ public sealed class NativeVideoOutput(VirtualCamera? camera, Action<string> onEr
         _worker.Start();
     }
 
-    public void Push(VideoFrame frame)
+    public bool Push(VideoFrame frame)
     {
         lock (_lock)
         {
             if (_stopping)
-                return;
+                return true;
             if (_queue.Count >= MaxQueued)
             {
                 Log.Info("decoding fell behind; skipping to the next keyframe");
                 _queue.Clear();
                 _skipToKeyframe = true;
             }
+            // Ask for a keyframe only once the decoder could take it; while it is stuck, skip quietly.
             if (_skipToKeyframe && !frame.Keyframe)
-                return;
+                return _queue.Count > 0 || _decoding;
             _skipToKeyframe = false;
             _queue.Enqueue(frame);
         }
         _wake.Set();
+        return true;
     }
 
     public void SetRotation(int degrees) => _rotation = degrees;
@@ -76,13 +80,14 @@ public sealed class NativeVideoOutput(VirtualCamera? camera, Action<string> onEr
         {
             VideoFrame? frame;
             lock (_lock)
-                _queue.TryDequeue(out frame);
+                _decoding = _queue.TryDequeue(out frame);
             if (frame is null)
             {
                 _wake.WaitOne(100);
                 continue;
             }
             var hr = Native.BcVideoPush(_video, frame.Data, frame.Data.Length, frame.PtsUs, _rotation);
+            _decoding = false;
             if (hr >= 0)
             {
                 errors = 0;

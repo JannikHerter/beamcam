@@ -92,6 +92,16 @@ class CameraStreamer(
         encoder?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) })
     }
 
+    /** Changes the encoder's target bitrate on the fly. */
+    fun setBitrate(bitsPerSecond: Int) = handler.post {
+        encoder?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bitsPerSecond) })
+    }
+
+    /** While paused, camera frames are dropped before the encoder; it goes on from the last frame. */
+    fun pauseInput(paused: Boolean) = handler.post {
+        encoder?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_SUSPEND, if (paused) 1 else 0) })
+    }
+
     fun release() {
         handler.post {
             released = true
@@ -113,7 +123,8 @@ class CameraStreamer(
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, format.bitrate)
             setInteger(MediaFormat.KEY_FRAME_RATE, format.fps)
-            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2)
+            // Rare: on a slow link every keyframe is a stutter. Computers ask for one when they need it.
+            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 10)
             setInteger(MediaFormat.KEY_PRIORITY, 0)
             // Without this, a static scene can stall output on some encoders and the receiver freezes.
             setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 1_000_000L / format.fps * 2)

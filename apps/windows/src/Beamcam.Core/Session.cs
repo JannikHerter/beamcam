@@ -120,6 +120,8 @@ public sealed class Session
     readonly bool _allowPairing;
     readonly Thread _thread;
     readonly Lock _writeLock = new();
+    readonly Lock _keyframeLock = new();
+    double _keyframeAsked = double.NegativeInfinity;
     volatile bool _closed;
     volatile bool _udpReceiving;
     volatile Socket? _tcp;
@@ -167,6 +169,20 @@ public sealed class Session
     public void SetCamera(string facing)
     {
         var message = Protocol.EncodeJson(Protocol.SetCamera, new JsonObject { ["facing"] = facing });
+        ThreadPool.QueueUserWorkItem(_ => Write(message));
+    }
+
+    /// <summary>Ask the phone for a keyframe, at most every KeyframeRetry; call again until one arrives.</summary>
+    public void RequestKeyframe()
+    {
+        lock (_keyframeLock)
+        {
+            var now = Now();
+            if (now - _keyframeAsked < KeyframeRetry)
+                return;
+            _keyframeAsked = now;
+        }
+        var message = Protocol.EncodeJson(Protocol.SendKeyframe, new JsonObject());
         ThreadPool.QueueUserWorkItem(_ => Write(message));
     }
 

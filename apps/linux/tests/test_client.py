@@ -229,6 +229,21 @@ class SessionTest(unittest.TestCase):
         self.assertEqual(received["later"][0].json(), {"facing": "back"})
         self.assertEqual(recorder.events[-1], ("end", "closed"))
 
+    def test_keyframe_requests_are_spaced_out(self):
+        port, received = fake_phone([accept()], hold_open=True)
+        session, recorder = run_session(port, MemoryPairings({PHONE_FP: SECRET}), wait=False)
+        deadline = time.monotonic() + 5
+        while not any(e[0] == "accept" for e in recorder.events) and time.monotonic() < deadline:
+            time.sleep(0.01)
+        session.request_keyframe()
+        session.request_keyframe()
+        while not received["later"] and time.monotonic() < deadline:
+            time.sleep(0.01)
+        time.sleep(0.1)
+        session.close()
+        self.assertTrue(recorder.done.wait(5))
+        self.assertEqual([m.type for m in received["later"]], [protocol.SEND_KEYFRAME])
+
     def test_unreachable_phone(self):
         probe = socket.socket()
         probe.bind(("127.0.0.1", 0))

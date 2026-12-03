@@ -88,7 +88,8 @@ class Controller:
                 elif self._early and len(self._early) < MAX_EARLY_FRAMES:
                     self._early.append(frame)
                 return
-        pipeline.push(frame.data)
+        if not pipeline.push(frame.data, frame.keyframe):
+            self.session.request_keyframe()
 
     def on_camera(self, rotation: int, facing: str) -> None:
         log.debug("rotation %d, %s camera", rotation, facing)
@@ -125,7 +126,7 @@ class Controller:
         with self._lock:
             pipeline.set_rotation(self._rotation)
             for frame in self._early:
-                pipeline.push(frame.data)
+                pipeline.push(frame.data, frame.keyframe)
             self._early = []
             self._pipeline = pipeline
         self._events.on_streaming(info, pipeline)

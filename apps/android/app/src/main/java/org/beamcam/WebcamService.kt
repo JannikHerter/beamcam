@@ -51,6 +51,7 @@ import javax.net.ssl.SSLServerSocket
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Foreground service that owns the network server, the mDNS advertisement and, while a computer
@@ -237,6 +238,14 @@ class WebcamService : Service() {
         private val cameraLock = Any()
         @Volatile private var codecConfig: ByteArray? = null
         @Volatile private var waitingForKeyframe = false
+        // These two are only touched by the loop that sends `outgoing`.
+        private val bitrateControl = BitrateController(FORMAT.bitrate)
+        private var seenLosses = 0L
+        /** Video frames in `outgoing`. */
+        private val queuedFrames = AtomicInteger()
+        private val pauseLock = Any()
+        @Volatile private var inputPaused = false
+        private var lastKeyframeRequest = 0L
         @Volatile private var quadrant = 0
         @Volatile private var lastRotation = -1
         @Volatile private var endReason: String? = null
@@ -253,7 +262,7 @@ class WebcamService : Service() {
             socket.tcpNoDelay = true
             // A small kernel buffer makes a Wi-Fi stall back up into `outgoing`, where frames are
             // dropped. Autotuned buffers hold seconds of stale video that replays as a freeze.
-            socket.sendBufferSize = SEND_BUFFER_BYTES
+            socket.sendBufferSize = BitrateController.sendBufferBytes(bitrateControl.bitrate)
             socket.soTimeout = HELLO_TIMEOUT_MS
             val input = DataInputStream(BufferedInputStream(socket.getInputStream()))
             val output = DataOutputStream(BufferedOutputStream(socket.getOutputStream(), 64 * 1024))
@@ -361,6 +370,11 @@ class WebcamService : Service() {
                         write(output, outgoing.tryReceive().getOrNull() ?: break)
                     }
                     output.flush()
+                    // The queue is empty again: take camera frames, and send less from now on.
+                    if (inputPaused) {
+                        pauseInput(false)
+                        setBitrate(bitrateControl.onTrouble(SystemClock.elapsedRealtime()), "network backed up")
+                    }
                 }
                 sendEnd(output)
             } finally {
@@ -374,6 +388,7 @@ class WebcamService : Service() {
         }
 
         private fun write(output: DataOutputStream, message: Outgoing) {
+            if (message.type == Protocol.VIDEO) beforeVideo(message)
             val udp = udpLink
             when {
                 message.type != Protocol.VIDEO -> output.writeMessage(message.type, message.payload)
@@ -382,8 +397,39 @@ class WebcamService : Service() {
             }
         }
 
+        private fun beforeVideo(message: Outgoing) {
+            queuedFrames.decrementAndGet()
+            val now = SystemClock.elapsedRealtime()
+            val losses = udpLink?.reportedLosses ?: 0
+            if (losses > seenLosses) {
+                seenLosses = losses
+                setBitrate(bitrateControl.onTrouble(now), "frames lost")
+            }
+            setBitrate(bitrateControl.onSent(now, message.payload.size), "network keeps up")
+        }
+
+        /**
+         * While paused, camera frames are skipped before the encoder, so what is queued stays
+         * decodable and no keyframe is needed. Called from the camera thread and the send loop.
+         */
+        private fun pauseInput(paused: Boolean) = synchronized(pauseLock) {
+            if (inputPaused != paused) {
+                inputPaused = paused
+                streamer?.pauseInput(paused)
+            }
+        }
+
+        private fun setBitrate(bitrate: Int?, reason: String) {
+            bitrate ?: return
+            Log.i(TAG, "bitrate ${bitrate / 1000} kbit/s ($reason)")
+            streamer?.setBitrate(bitrate)
+            val buffer = BitrateController.sendBufferBytes(bitrate)
+            runCatching { udpLink?.socket?.sendBufferSize = buffer }
+            runCatching { socket.sendBufferSize = buffer }
+        }
+
         private fun openUdp(peer: InetAddress): UdpLink? = runCatching {
-            val socket = DatagramSocket(0).apply { sendBufferSize = UDP_SEND_BUFFER_BYTES }
+            val socket = DatagramSocket(0).apply { sendBufferSize = BitrateController.sendBufferBytes(bitrateControl.bitrate) }
             UdpLink(socket, Secure.random(32), peer)
         }.onFailure { Log.w(TAG, "UDP unavailable", it) }.getOrNull()
 
@@ -416,6 +462,12 @@ class WebcamService : Service() {
                         settings.facing = facing
                         WebcamState.update { it.copy(facing = facing) }
                         switchCamera(facing)
+                    } else if (message.type == Protocol.SEND_KEYFRAME && accepted) {
+                        val now = SystemClock.elapsedRealtime()
+                        if (now - lastKeyframeRequest > UdpLink.KEYFRAME_REQUEST_INTERVAL_MS) {
+                            lastKeyframeRequest = now
+                            streamer?.requestKeyframe()
+                        }
                     }
                 }
             } catch (e: IOException) {
@@ -456,8 +508,10 @@ class WebcamService : Service() {
             val sent = outgoing.trySend(Outgoing(Protocol.VIDEO, unit, ptsMicros, flags))
             if (sent.isSuccess) {
                 waitingForKeyframe = false
+                // The network is slower than the encoder: skip camera frames until the queue is empty.
+                if (queuedFrames.incrementAndGet() >= PAUSE_AT_QUEUED_FRAMES) pauseInput(true)
             } else if (!sent.isClosed && !waitingForKeyframe) {
-                // Network is slower than the encoder: skip ahead to the next keyframe to keep latency low.
+                // Full even though the input is paused (the network stalled): skip ahead to a keyframe.
                 Log.i(TAG, "network backed up, skipping to the next keyframe")
                 waitingForKeyframe = true
                 streamer?.requestKeyframe()
@@ -636,9 +690,8 @@ class WebcamService : Service() {
         private const val APPROVAL_TIMEOUT_MS = 60_000L
         // About a quarter second of video at 30 fps; beyond that we drop frames instead of adding lag.
         private const val OUTGOING_CAPACITY = 8
-        private const val SEND_BUFFER_BYTES = 64 * 1024
-        // A 720p keyframe is ~100 KB; it must fit so the burst is not dropped on the phone itself.
-        private const val UDP_SEND_BUFFER_BYTES = 512 * 1024
+        // About 0.1 s at 30 fps; with the kernel's buffer (BitrateController.sendBufferBytes) ~0.2 s waits on the phone.
+        private const val PAUSE_AT_QUEUED_FRAMES = 3
         private const val UDP_PUNCH_TIMEOUT_MS = 1000L
         private const val UDP_LIVENESS_TIMEOUT_MS = 8000L
         private const val SESSION_HANDOVER_TIMEOUT_MS = 3000L
