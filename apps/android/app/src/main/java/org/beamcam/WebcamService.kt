@@ -226,6 +226,7 @@ class WebcamService : Service() {
         private val outgoing = Channel<Outgoing>(capacity = OUTGOING_CAPACITY)
         // Also read from the UDP receive thread (keyframe requests).
         @Volatile private var streamer: CameraStreamer? = null
+        private var previewListener: (() -> Unit)? = null
         private var orientationListener: OrientationEventListener? = null
         private var wakeLock: PowerManager.WakeLock? = null
         private var wifiLock: WifiManager.WifiLock? = null
@@ -410,7 +411,7 @@ class WebcamService : Service() {
 
         /**
          * While paused, camera frames are skipped before the encoder, so what is queued stays
-         * decodable and no keyframe is needed. Called from the camera thread and the send loop.
+         * decodable and no keyframe is needed. Called from the encoder thread and the send loop.
          */
         private fun pauseInput(paused: Boolean) = synchronized(pauseLock) {
             if (inputPaused != paused) {
@@ -481,13 +482,17 @@ class WebcamService : Service() {
             streamer = CameraStreamer(
                 this@WebcamService,
                 FORMAT,
+                preview = { WebcamState.previewTarget },
                 onFrame = ::onEncodedFrame,
                 onError = { error ->
                     Log.e(TAG, "camera: $error")
                     WebcamState.update { it.copy(message = text(R.string.error_camera, error)) }
                     close(Protocol.EndReason.CAMERA)
                 },
-            ).also { it.start(settings.facing) { sendOrientation(force = true) } }
+            ).also { camera ->
+                previewListener = camera::previewChanged.also { WebcamState.listenToPreview(it) }
+                camera.start(settings.facing) { sendOrientation(force = true) }
+            }
         }
 
         /** Call after storing [facing] in settings: a camera that has not started yet opens from there. */
@@ -553,6 +558,7 @@ class WebcamService : Service() {
         }
 
         fun cleanup() {
+            previewListener?.let { WebcamState.stopListeningToPreview(it) }
             orientationListener?.let { listener -> ContextCompat.getMainExecutor(this@WebcamService).execute { listener.disable() } }
             streamer?.release()
             streamer = null

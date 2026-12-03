@@ -28,8 +28,10 @@
             android:name="android.camera.PROPERTY_COMPAT_OVERRIDE_LANDSCAPE_TO_PORTRAIT"
             android:value="false" />
 
+        <!-- Turning the phone must not recreate the screen: that would rebuild the camera session for the preview and stall the stream. -->
         <activity
             android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:exported="true"
             android:launchMode="singleTop">
             <intent-filter>

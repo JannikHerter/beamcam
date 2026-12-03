@@ -15,6 +15,10 @@
     <string name="streaming_text">Wähle auf deinem Computer die Kamera „Beamcam“ in deinem Videoanruf, Browser oder jeder anderen App. Du kannst dein Handy sperren, die Übertragung läuft weiter.</string>
     <string name="camera_front">Vorne</string>
     <string name="camera_back">Hinten</string>
+    <string name="show_preview">Vorschau zeigen</string>
+    <string name="hide_preview">Vorschau ausblenden</string>
+    <string name="switch_camera">Kamera wechseln</string>
+    <string name="preview_description">Was deine Kamera sieht</string>
     <string name="action_stop_streaming">Übertragung beenden</string>
     <string name="off_title">Beamcam ist aus</string>
     <string name="off_text">Dein Computer kann dieses Handy gerade nicht finden.</string>

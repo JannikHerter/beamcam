@@ -1,6 +1,8 @@
 package org.beamcam
 
+import android.view.Surface
 import kotlinx.coroutines.CompletableDeferred
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,6 +34,28 @@ object WebcamState {
 
     /** True while the app is on screen; it then shows its own dialog instead of a notification. */
     @Volatile var appVisible = false
+
+    private val preview = AtomicReference<PreviewTarget?>()
+    private val previewListener = AtomicReference<(() -> Unit)?>()
+
+    /** Where the app shows the camera picture while it is on screen. The streaming camera draws into it too. */
+    val previewTarget: PreviewTarget? get() = preview.get()
+
+    fun showPreview(surface: Surface) {
+        preview.set(PreviewTarget(surface))
+        previewListener.get()?.invoke()
+    }
+
+    /** Call before [surface] is freed; returns once the camera let go of it, or after at most half a second. */
+    fun hidePreview(surface: Surface) {
+        val shown = preview.get()
+        if (shown?.surface === surface && preview.compareAndSet(shown, null)) previewListener.get()?.invoke()
+    }
+
+    /** The streaming session's [CameraStreamer.previewChanged]. */
+    internal fun listenToPreview(listener: () -> Unit) = previewListener.set(listener)
+
+    internal fun stopListeningToPreview(listener: () -> Unit) = previewListener.compareAndSet(listener, null)
 
     internal fun update(transform: (WebcamUiState) -> WebcamUiState) = mutable.update(transform)
 
