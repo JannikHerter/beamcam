@@ -294,7 +294,10 @@ workflow gets them from the repository secrets `BEAMCAM_KEYSTORE_BASE64` and
 `BEAMCAM_KEYSTORE_PASSWORD`, and refuses any certificate but the one pinned in the workflow.
 To sign a release build locally, set `BEAMCAM_KEYSTORE` to the key file and
 `BEAMCAM_KEYSTORE_PASSWORD`. Without them `assembleRelease` signs with the debug key, which is
-handy for testing the shrunk release build over a debug install.
+handy for testing the shrunk release build over a debug install. CI builds it that way on every
+push, so a release build that breaks shows up before the tag, and the release finds its
+dependencies in the Gradle cache instead of downloading them from Maven Central, which turns away
+GitHub's runners when they ask too often.
 
 ### Linux repositories
 
