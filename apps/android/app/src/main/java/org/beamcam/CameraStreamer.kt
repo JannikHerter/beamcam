@@ -19,7 +19,9 @@ import android.os.HandlerThread
 import android.util.Log
 import android.util.Range
 import android.view.Surface
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
+import java.util.concurrent.TimeUnit
 
 enum class Facing(val wire: String) {
     FRONT("front"),
@@ -33,13 +35,18 @@ enum class Facing(val wire: String) {
 
 data class StreamFormat(val width: Int, val height: Int, val fps: Int, val bitrate: Int)
 
+/** One showing of the preview. A SurfaceView hands out the same [Surface] object again; this tells showings apart. */
+class PreviewTarget(val surface: Surface)
+
 /**
  * Camera2 frames go straight into the hardware H.264 encoder's input surface, so no pixel data
  * passes through app code. Encoded access units are delivered on the camera thread via [onFrame].
+ * While [preview] returns a surface, the camera also draws into it; call [previewChanged] when it does.
  */
 class CameraStreamer(
     private val context: Context,
     private val format: StreamFormat,
+    private val preview: () -> PreviewTarget?,
     private val onFrame: (ptsMicros: Long, flags: Int, data: ByteArray) -> Unit,
     private val onError: (String) -> Unit,
 ) {
@@ -52,6 +59,13 @@ class CameraStreamer(
     private var encoderSurface: Surface? = null
     private var camera: CameraDevice? = null
     private var session: CameraCaptureSession? = null
+    private var fpsRange: Range<Int>? = null
+    /** Called once the camera opened by [start] or [switchCamera] delivers frames. */
+    private var onReady: (() -> Unit)? = null
+    /** Bumped on every new capture session, so a session that was replaced before it was configured closes itself. */
+    private var sessionAttempt = 0
+    /** The open camera could not serve the preview next to the encoder; it streams without it. */
+    private var previewUnsupported = false
     @Volatile private var released = false
 
     /** Bumped on every open and close, so callbacks from a camera that was switched away from do nothing. */
@@ -86,6 +100,34 @@ class CameraStreamer(
             Log.e(TAG, "switch failed", e)
             onError(e.message ?: e.javaClass.simpleName)
         }
+    }
+
+    /**
+     * Rebuilds the capture session with or without the preview surface. When it was removed, returns
+     * only once the camera stopped drawing into it (or after a short timeout), so the caller may free it.
+     */
+    fun previewChanged() {
+        val done = CountDownLatch(1)
+        val posted = handler.post {
+            try {
+                val device = camera
+                // A camera that cannot serve the preview keeps its encoder-only session.
+                if (!released && device != null && !previewUnsupported) {
+                    val opened = generation
+                    session?.let { runCatching { it.stopRepeating() } }
+                    try {
+                        createSession(device, { !released && opened == generation })
+                    } catch (e: CameraAccessException) {
+                        if (opened == generation) onError(e.message ?: e.javaClass.simpleName)
+                    } catch (e: IllegalStateException) {
+                        if (opened == generation) onError(e.message ?: e.javaClass.simpleName)
+                    }
+                }
+            } finally {
+                done.countDown()
+            }
+        }
+        if (posted && preview() == null) done.await(PREVIEW_HANDOVER_TIMEOUT_MS, TimeUnit.MILLISECONDS)
     }
 
     fun requestKeyframe() = handler.post {
@@ -167,7 +209,9 @@ class CameraStreamer(
         val characteristics = cameraManager.getCameraCharacteristics(id)
         sensorOrientation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 0
         frontFacing = characteristics.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_FRONT
-        val fpsRange = pickFpsRange(characteristics.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES), format.fps)
+        fpsRange = pickFpsRange(characteristics.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES), format.fps)
+        onReady = onCameraReady
+        previewUnsupported = false
         val opened = ++generation
         // Callbacks run on the camera thread, like every change to [generation].
         fun current() = !released && opened == generation
@@ -181,7 +225,7 @@ class CameraStreamer(
                 camera = device
                 // The camera can be taken away at any moment, even between these calls.
                 try {
-                    createSession(device, fpsRange, ::current, onCameraReady)
+                    createSession(device, ::current)
                 } catch (e: CameraAccessException) {
                     failed(device, e)
                 } catch (e: IllegalStateException) {
@@ -210,49 +254,90 @@ class CameraStreamer(
         })
     }
 
-    private fun createSession(device: CameraDevice, fpsRange: Range<Int>?, current: () -> Boolean, onCameraReady: () -> Unit) {
-        val surface = encoderSurface ?: return
-        val config = SessionConfiguration(
-            SessionConfiguration.SESSION_REGULAR,
-            listOf(OutputConfiguration(surface)),
-            executor,
-            object : CameraCaptureSession.StateCallback() {
-                override fun onConfigured(session: CameraCaptureSession) {
-                    if (!current() || camera != device) {
-                        session.close()
-                        return
-                    }
-                    this@CameraStreamer.session = session
-                    try {
-                        val request = device.createCaptureRequest(CameraDevice.TEMPLATE_RECORD).apply {
-                            addTarget(surface)
-                            if (fpsRange != null) set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, fpsRange)
-                            set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
-                            set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO)
-                        }.build()
-                        session.setRepeatingRequest(request, null, handler)
-                    } catch (e: CameraAccessException) {
-                        lost(e)
-                        return
-                    } catch (e: IllegalStateException) {
-                        lost(e)
-                        return
-                    }
-                    ready = true
-                    onCameraReady()
-                }
+    private fun createSession(device: CameraDevice, current: () -> Boolean, withPreview: Boolean = true) {
+        val encoder = encoderSurface ?: return
+        val target = preview()?.takeIf { withPreview && !previewUnsupported && it.surface.isValid }
+        val shown = target?.surface
+        val targets = listOfNotNull(encoder, shown)
+        val attempt = ++sessionAttempt
+        fun latest() = current() && attempt == sessionAttempt && camera == device
 
-                override fun onConfigureFailed(session: CameraCaptureSession) {
-                    if (current() && camera == device) onError("Could not configure camera")
-                }
+        fun retryWithoutPreview() {
+            try {
+                createSession(device, current, withPreview = false)
+            } catch (e: CameraAccessException) {
+                onError(e.message ?: e.javaClass.simpleName)
+            } catch (e: IllegalStateException) {
+                onError(e.message ?: e.javaClass.simpleName)
+            }
+        }
 
-                private fun lost(e: Exception) {
+        val callback = object : CameraCaptureSession.StateCallback() {
+            override fun onConfigured(session: CameraCaptureSession) {
+                if (!latest()) {
+                    session.close()
+                    return
+                }
+                this@CameraStreamer.session = session
+                try {
+                    val request = device.createCaptureRequest(CameraDevice.TEMPLATE_RECORD).apply {
+                        targets.forEach { addTarget(it) }
+                        fpsRange?.let { set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it) }
+                        set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
+                        set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO)
+                    }.build()
+                    session.setRepeatingRequest(request, null, handler)
+                } catch (e: CameraAccessException) {
+                    lost(e)
+                    return
+                } catch (e: IllegalStateException) {
+                    lost(e)
+                    return
+                } catch (e: IllegalArgumentException) {
+                    lost(e)
+                    return
+                }
+                ready = true
+                onReady?.also { onReady = null }?.invoke()
+            }
+
+            override fun onConfigureFailed(session: CameraCaptureSession) {
+                if (!latest()) return
+                if (shown != null) {
+                    Log.w(TAG, "camera cannot also draw the preview, streaming without it")
+                    // A surface being freed fails too. Every hide and show publishes a new target before it
+                    // queues its rebuild, so only a failure for the showing still on screen is the camera's.
+                    if (shown.isValid && preview() === target) previewUnsupported = true
+                    retryWithoutPreview()
+                } else {
+                    onError("Could not configure camera")
+                }
+            }
+
+            private fun lost(e: Exception) {
+                if (!latest()) return
+                if (shown != null) {
+                    Log.w(TAG, "preview went away while configuring", e)
+                    retryWithoutPreview()
+                } else {
                     Log.w(TAG, "camera went away while configuring", e)
-                    if (current() && camera == device) onError(e.message ?: e.javaClass.simpleName)
+                    onError(e.message ?: e.javaClass.simpleName)
                 }
-            },
-        )
-        device.createCaptureSession(config)
+            }
+        }
+
+        try {
+            // Both throw IllegalArgumentException for a surface that was freed in the meantime.
+            val outputs = targets.map { OutputConfiguration(it) }
+            device.createCaptureSession(SessionConfiguration(SessionConfiguration.SESSION_REGULAR, outputs, executor, callback))
+        } catch (e: IllegalArgumentException) {
+            if (shown != null) {
+                Log.w(TAG, "preview went away before configuring", e)
+                retryWithoutPreview()
+            } else {
+                onError(e.message ?: e.javaClass.simpleName)
+            }
+        }
     }
 
     private fun closeCamera() {
@@ -267,15 +352,24 @@ class CameraStreamer(
         camera = null
     }
 
-    private fun pickCamera(facing: Facing): String? {
-        val wanted = if (facing == Facing.FRONT) CameraCharacteristics.LENS_FACING_FRONT else CameraCharacteristics.LENS_FACING_BACK
-        val ids = cameraManager.cameraIdList
-        return ids.firstOrNull { cameraManager.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == wanted }
-            ?: ids.firstOrNull()
-    }
+    private fun pickCamera(facing: Facing): String? = pickCamera(cameraManager, facing)
 
     companion object {
         private const val TAG = "CameraStreamer"
+        private const val PREVIEW_HANDOVER_TIMEOUT_MS = 500L
+
+        private fun pickCamera(manager: CameraManager, facing: Facing): String? {
+            val wanted = if (facing == Facing.FRONT) CameraCharacteristics.LENS_FACING_FRONT else CameraCharacteristics.LENS_FACING_BACK
+            val ids = manager.cameraIdList
+            return ids.firstOrNull { manager.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == wanted }
+                ?: ids.firstOrNull()
+        }
+
+        /** Sensor orientation of the camera [start] opens for [facing]. */
+        fun sensorOrientation(context: Context, facing: Facing): Int = runCatching {
+            val manager = context.getSystemService(CameraManager::class.java)
+            pickCamera(manager, facing)?.let { manager.getCameraCharacteristics(it).get(CameraCharacteristics.SENSOR_ORIENTATION) }
+        }.getOrNull() ?: 0
 
         fun hasCamera(context: Context, facing: Facing): Boolean {
             val manager = context.getSystemService(CameraManager::class.java)

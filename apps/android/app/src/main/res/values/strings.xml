@@ -19,6 +19,10 @@
     <string name="streaming_text">On your computer, pick the camera “Beamcam” in your video call, browser or any other app. You can lock your phone; streaming keeps going.</string>
     <string name="camera_front">Front</string>
     <string name="camera_back">Back</string>
+    <string name="show_preview">Show preview</string>
+    <string name="hide_preview">Hide preview</string>
+    <string name="switch_camera">Switch camera</string>
+    <string name="preview_description">What your camera sees</string>
     <string name="action_stop_streaming">Stop streaming</string>
 
     <string name="off_title">Beamcam is off</string>

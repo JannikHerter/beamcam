@@ -25,3 +25,6 @@ fun stableQuadrant(current: Int, degrees: Int): Int {
     val distance = Math.abs(((degrees - current) % 360 + 540) % 360 - 180)
     return if (distance > 60) snapToQuadrant(degrees) else current
 }
+
+/** Whether the camera picture shows taller than wide on a screen turned [displayDegrees] from its natural orientation. */
+fun previewIsPortrait(sensorOrientation: Int, displayDegrees: Int): Boolean = (sensorOrientation + displayDegrees) % 180 != 0

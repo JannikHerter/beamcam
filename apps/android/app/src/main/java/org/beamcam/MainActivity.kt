@@ -1,6 +1,7 @@
 package org.beamcam
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -12,23 +13,37 @@ import android.os.Bundle
 import android.provider.Settings as AndroidSettings
 import android.text.format.DateFormat
 import android.text.format.DateUtils
+import android.view.Surface
+import android.view.SurfaceHolder
+import android.view.SurfaceView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -36,10 +51,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.RadioButton
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.outlined.Cameraswitch
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.VideocamOff
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -59,6 +78,8 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -76,18 +97,25 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -141,6 +169,7 @@ private fun App() {
     val scope = rememberCoroutineScope()
     val canUpdate = remember { AppUpdates.canUpdateItself(context) }
     var checkUpdates by remember { mutableStateOf(settings.checkUpdates) }
+    var showPreview by remember { mutableStateOf(settings.showPreview) }
     val update by AppUpdates.status.collectAsStateWithLifecycle()
 
     fun setCheckUpdates(on: Boolean) {
@@ -181,62 +210,77 @@ private fun App() {
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
-                actions = {
-                    if (cameraGranted) {
-                        OverflowMenu(
-                            onAllowedComputers = { allowedComputers = settings.allowedComputers() },
-                            onLanguage = { choosingLanguage = true },
-                            checkUpdates = if (canUpdate) checkUpdates == true else null,
-                            onCheckUpdates = { setCheckUpdates(!(checkUpdates ?: false)) },
-                            onTurnOff = { WebcamService.stop(context) },
-                            canTurnOff = state.status != WebcamStatus.Stopped,
-                        )
-                    }
-                },
+    fun setShowPreview(on: Boolean) {
+        settings.showPreview = on
+        showPreview = on
+    }
+
+    val menu: @Composable () -> Unit = {
+        if (cameraGranted) {
+            OverflowMenu(
+                onAllowedComputers = { allowedComputers = settings.allowedComputers() },
+                onLanguage = { choosingLanguage = true },
+                checkUpdates = if (canUpdate) checkUpdates == true else null,
+                onCheckUpdates = { setCheckUpdates(!(checkUpdates ?: false)) },
+                onTurnOff = { WebcamService.stop(context) },
+                canTurnOff = state.status != WebcamStatus.Stopped,
             )
-        },
-        snackbarHost = { SnackbarHost(snackbar) },
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            val status = state.status
-            when {
-                !cameraGranted -> PermissionScreen(
-                    showSettings = askedOnce,
-                    onAllow = { permissionLauncher.launch(requiredPermissions) },
-                    onOpenSettings = {
-                        context.startActivity(
-                            Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
-                        )
-                    },
-                )
-                status is WebcamStatus.Streaming -> StreamingScreen(
-                    computerName = status.computerName,
-                    facing = state.facing,
-                    onFacing = { WebcamService.setFacing(context, it) },
-                    onStop = { WebcamService.disconnect(context) },
-                )
-                status == WebcamStatus.Stopped -> OffScreen(onTurnOn = { WebcamService.start(context) })
-                else -> ReadyScreen(deviceName = settings.deviceName, port = state.port)
-            }
-            // Installing restarts the app, so never while streaming.
-            if (canUpdate && cameraGranted && status !is WebcamStatus.Streaming) {
-                UpdateCard(
-                    asking = checkUpdates == null,
-                    status = if (checkUpdates == true) update else UpdateStatus.None,
-                    onAnswer = ::setCheckUpdates,
-                    onUpdate = { AppUpdates.install(context, it) },
-                )
+        }
+    }
+
+    val status = state.status
+    if (cameraGranted && status is WebcamStatus.Streaming && showPreview) {
+        CameraScreen(
+            computerName = status.computerName,
+            facing = state.facing,
+            onFacing = { WebcamService.setFacing(context, it) },
+            onHidePreview = { setShowPreview(false) },
+            onStop = { WebcamService.disconnect(context) },
+            menu = menu,
+            snackbar = snackbar,
+        )
+    } else {
+        Scaffold(
+            topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }, actions = { menu() }) },
+            snackbarHost = { SnackbarHost(snackbar) },
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                when {
+                    !cameraGranted -> PermissionScreen(
+                        showSettings = askedOnce,
+                        onAllow = { permissionLauncher.launch(requiredPermissions) },
+                        onOpenSettings = {
+                            context.startActivity(
+                                Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                            )
+                        },
+                    )
+                    status is WebcamStatus.Streaming -> StreamingScreen(
+                        computerName = status.computerName,
+                        facing = state.facing,
+                        onFacing = { WebcamService.setFacing(context, it) },
+                        onShowPreview = { setShowPreview(true) },
+                        onStop = { WebcamService.disconnect(context) },
+                    )
+                    status == WebcamStatus.Stopped -> OffScreen(onTurnOn = { WebcamService.start(context) })
+                    else -> ReadyScreen(deviceName = settings.deviceName, port = state.port)
+                }
+                // Installing restarts the app, so never while streaming.
+                if (canUpdate && cameraGranted && status !is WebcamStatus.Streaming) {
+                    UpdateCard(
+                        asking = checkUpdates == null,
+                        status = if (checkUpdates == true) update else UpdateStatus.None,
+                        onAnswer = ::setCheckUpdates,
+                        onUpdate = { AppUpdates.install(context, it) },
+                    )
+                }
             }
         }
     }
@@ -507,7 +551,13 @@ private fun ReadyScreen(deviceName: String, port: Int) {
 }
 
 @Composable
-private fun StreamingScreen(computerName: String, facing: Facing, onFacing: (Facing) -> Unit, onStop: () -> Unit) {
+private fun StreamingScreen(
+    computerName: String,
+    facing: Facing,
+    onFacing: (Facing) -> Unit,
+    onShowPreview: () -> Unit,
+    onStop: () -> Unit,
+) {
     val context = LocalContext.current
     val options = remember {
         listOf(Facing.FRONT, Facing.BACK).filter { CameraStreamer.hasCamera(context, it) }
@@ -533,9 +583,182 @@ private fun StreamingScreen(computerName: String, facing: Facing, onFacing: (Fac
                 }
             }
         }
-        Spacer(Modifier.height(gap / 2 + 8.dp))
+        Spacer(Modifier.height(gap / 2))
     }
+    Row(
+        Modifier
+            .widthIn(max = 320.dp)
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = false, role = Role.Switch, onValueChange = { onShowPreview() }),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.show_preview), modifier = Modifier.weight(1f))
+        Switch(checked = false, onCheckedChange = null)
+    }
+    Spacer(Modifier.height(gap / 2))
     OutlinedButton(onClick = onStop) { Text(stringResource(R.string.action_stop_streaming)) }
+}
+
+/** Streaming with the preview: the picture as large as the screen allows, the controls over it like in a camera app. */
+@Composable
+private fun CameraScreen(
+    computerName: String,
+    facing: Facing,
+    onFacing: (Facing) -> Unit,
+    onHidePreview: () -> Unit,
+    onStop: () -> Unit,
+    menu: @Composable () -> Unit,
+    snackbar: SnackbarHostState,
+) {
+    val context = LocalContext.current
+    val canSwitch = remember { Facing.entries.all { CameraStreamer.hasCamera(context, it) } }
+    // Dark enough for white text over a white wall.
+    val scrim = Color.Black.copy(alpha = 0.6f)
+    WhiteSystemBarIcons()
+    BeamcamTheme(dark = true) {
+        Surface(Modifier.fillMaxSize(), color = Color.Black, contentColor = Color.White) {
+            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                val wide = maxWidth > maxHeight
+                val height = maxHeight
+                // Toward the top (or start), leaving the rest for the controls. Always this first child, so
+                // turning the phone keeps the preview's surface and the camera session.
+                Box(Modifier.align(if (wide) Alignment.CenterStart else Alignment.TopCenter)) { CameraPreview(facing) }
+                Row(
+                    // Held sideways the buttons take the right edge; keep the menu clear of them.
+                    Modifier.align(Alignment.TopStart).fillMaxWidth().padding(8.dp).padding(end = if (wide) CameraButtonWidth + 16.dp else 0.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        Modifier.weight(1f, fill = false).background(scrim, CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(8.dp).background(Color(0xFFEF4444), CircleShape))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            stringResource(R.string.streaming_title, computerName),
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.background(scrim, CircleShape)) { menu() }
+                }
+                @Composable
+                fun Buttons(modifier: Modifier) {
+                    if (canSwitch) {
+                        val other = if (facing == Facing.FRONT) Facing.BACK else Facing.FRONT
+                        CameraButton(Icons.Outlined.Cameraswitch, stringResource(R.string.switch_camera), { onFacing(other) }, modifier)
+                    }
+                    CameraButton(Icons.Filled.Stop, stringResource(R.string.action_stop_streaming), onStop, modifier, prominent = true)
+                    CameraButton(Icons.Outlined.VisibilityOff, stringResource(R.string.hide_preview), onHidePreview, modifier)
+                }
+                if (wide) {
+                    // Scrolls when large text or a short window leaves too little height for all three.
+                    Column(Modifier.align(Alignment.CenterEnd).fillMaxHeight().background(scrim).verticalScroll(rememberScrollState())) {
+                        Column(
+                            Modifier.heightIn(min = height).padding(horizontal = 8.dp),
+                            verticalArrangement = Arrangement.SpaceEvenly,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) { Buttons(Modifier.width(CameraButtonWidth)) }
+                    }
+                } else {
+                    Row(
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(scrim).padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) { Buttons(Modifier.weight(1f)) }
+                }
+                SnackbarHost(snackbar, Modifier.align(Alignment.Center))
+            }
+        }
+    }
+}
+
+private val CameraButtonWidth = 96.dp
+
+@Composable
+private fun CameraButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier, prominent: Boolean = false) {
+    Column(
+        modifier
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(if (prominent) 64.dp else 52.dp)
+                .background(if (prominent) Color(0xFFDC2626) else Color.White.copy(alpha = 0.2f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = Color.White)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** White status and navigation bar icons over the black camera screen, whatever the theme. */
+@Composable
+private fun WhiteSystemBarIcons() {
+    val view = LocalView.current
+    val dark = isSystemInDarkTheme()
+    // enableEdgeToEdge() applies its own bar style again on every configuration change (turning the
+    // phone), so apply this one again after it.
+    val configuration = LocalConfiguration.current
+    DisposableEffect(view, dark, configuration) {
+        val window = (view.context as? Activity)?.window
+        val bars = window?.let { WindowCompat.getInsetsController(it, view) }
+        bars?.isAppearanceLightStatusBars = false
+        bars?.isAppearanceLightNavigationBars = false
+        // Before Android 10 the navigation bar has an opaque, light background in a light theme.
+        val navigationBar = window?.navigationBarColor
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) window?.navigationBarColor = android.graphics.Color.BLACK
+        onDispose {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && navigationBar != null) window.navigationBarColor = navigationBar
+            bars?.isAppearanceLightStatusBars = !dark
+            bars?.isAppearanceLightNavigationBars = !dark
+        }
+    }
+}
+
+/** What the camera sends, drawn by the camera itself into a surface the streaming session also targets. */
+@Composable
+private fun CameraPreview(facing: Facing) {
+    val context = LocalContext.current
+    val format = WebcamService.FORMAT
+    val sensor = remember(facing) { CameraStreamer.sensorOrientation(context, facing) }
+    val portrait = previewIsPortrait(sensor, displayRotation())
+    val ratio = if (portrait) format.height.toFloat() / format.width else format.width.toFloat() / format.height
+    val description = stringResource(R.string.preview_description)
+    AndroidView(
+        factory = {
+            SurfaceView(it).apply {
+                holder.setFixedSize(format.width, format.height)
+                holder.addCallback(object : SurfaceHolder.Callback {
+                    override fun surfaceCreated(holder: SurfaceHolder) = WebcamState.showPreview(holder.surface)
+                    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
+                    override fun surfaceDestroyed(holder: SurfaceHolder) = WebcamState.hidePreview(holder.surface)
+                })
+            }
+        },
+        modifier = Modifier
+            .aspectRatio(ratio)
+            .semantics { contentDescription = description },
+    )
+}
+
+/**
+ * Degrees the display is turned from its natural orientation. The screen is not recreated when it
+ * turns, but a quarter turn changes the configuration, which recomposes this; a half turn keeps the
+ * preview's shape. (Some phones report the new rotation to a display listener too late.)
+ */
+@Composable
+private fun displayRotation(): Int {
+    LocalConfiguration.current
+    return (LocalView.current.display?.rotation ?: Surface.ROTATION_0) * 90
 }
 
 @Composable
@@ -580,9 +803,8 @@ private fun localAddresses(): List<String> = runCatching {
 }.getOrDefault(emptyList())
 
 @Composable
-private fun BeamcamTheme(content: @Composable () -> Unit) {
+private fun BeamcamTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val dark = isSystemInDarkTheme()
     val brand = Color(0xFF0F766E)
     val colors = when {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)

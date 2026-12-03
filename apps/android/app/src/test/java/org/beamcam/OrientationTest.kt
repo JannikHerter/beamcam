@@ -34,4 +34,15 @@ class OrientationTest {
         assertEquals(0, stableQuadrant(270, 350))
         assertEquals(180, stableQuadrant(180, -1))
     }
+
+    @Test
+    fun `preview is tall when the screen and the sensor are turned differently`() {
+        assertEquals(true, previewIsPortrait(sensorOrientation = 90, displayDegrees = 0))
+        assertEquals(true, previewIsPortrait(sensorOrientation = 270, displayDegrees = 0))
+        assertEquals(false, previewIsPortrait(sensorOrientation = 90, displayDegrees = 90))
+        assertEquals(false, previewIsPortrait(sensorOrientation = 270, displayDegrees = 270))
+        // Tablets whose sensor matches their landscape screen.
+        assertEquals(false, previewIsPortrait(sensorOrientation = 0, displayDegrees = 0))
+        assertEquals(true, previewIsPortrait(sensorOrientation = 0, displayDegrees = 90))
+    }
 }
