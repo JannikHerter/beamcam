@@ -109,9 +109,8 @@ class WebcamService : Service() {
             }
             ACTION_SET_FACING -> {
                 val facing = Facing.valueOf(intent.getStringExtra(EXTRA_FACING) ?: Facing.FRONT.name)
-                settings.facing = facing
-                if (intent.hasExtra(EXTRA_CAMERA)) settings.cameraId = intent.getStringExtra(EXTRA_CAMERA)
-                WebcamState.update { it.copy(facing = facing, cameraId = settings.cameraId) }
+                intent.getStringExtra(EXTRA_CAMERA)?.let { settings.setCameraId(facing, it) }
+                useFacing(facing)
                 activeSession?.switchCamera(facing)
             }
         }
@@ -149,9 +148,14 @@ class WebcamService : Service() {
             socket.bind(InetSocketAddress(0))
         }
         serverSocket = socket
-        WebcamState.update { it.copy(status = WebcamStatus.Ready, port = socket.localPort, facing = settings.facing, cameraId = settings.cameraId) }
+        WebcamState.update { it.copy(status = WebcamStatus.Ready, port = socket.localPort, facing = settings.facing, cameraId = settings.cameraId(settings.facing)) }
         registerNsd(socket.localPort)
         scope.launch { acceptLoop(socket) }
+    }
+
+    private fun useFacing(facing: Facing) {
+        settings.facing = facing
+        WebcamState.update { it.copy(facing = facing, cameraId = settings.cameraId(facing)) }
     }
 
     private fun shutdown() {
@@ -461,8 +465,7 @@ class WebcamService : Service() {
                     val message = input.readMessage()
                     if (message.type == Protocol.SET_CAMERA && accepted) {
                         val facing = Facing.fromWire(message.json().optString("facing"))
-                        settings.facing = facing
-                        WebcamState.update { it.copy(facing = facing) }
+                        useFacing(facing)
                         switchCamera(facing)
                     } else if (message.type == Protocol.SEND_KEYFRAME && accepted) {
                         val now = SystemClock.elapsedRealtime()
@@ -492,13 +495,13 @@ class WebcamService : Service() {
                 },
             ).also { camera ->
                 previewListener = camera::previewChanged.also { WebcamState.listenToPreview(it) }
-                camera.start(settings.facing, settings.cameraId) { sendOrientation(force = true) }
+                camera.start(settings.facing, settings.cameraId(settings.facing)) { sendOrientation(force = true) }
             }
         }
 
         /** Call after storing [facing] in settings: a camera that has not started yet opens from there. */
         fun switchCamera(facing: Facing) = synchronized(cameraLock) {
-            streamer?.switchCamera(facing, settings.cameraId) { sendOrientation(force = true) }
+            streamer?.switchCamera(facing, settings.cameraId(facing)) { sendOrientation(force = true) }
         }
 
         private fun onEncodedFrame(ptsMicros: Long, flags: Int, data: ByteArray) {
@@ -736,7 +739,7 @@ class WebcamService : Service() {
             Intent(context, WebcamService::class.java).setAction(ACTION_SET_FACING).putExtra(EXTRA_FACING, facing.name),
         )
 
-        /** Switches to [camera] and keeps it for its side; see [Settings.cameraId]. */
+        /** Switches to [camera]; its side opens it from now on. */
         fun setCamera(context: Context, camera: PhoneCamera) = context.startService(
             Intent(context, WebcamService::class.java)
                 .setAction(ACTION_SET_FACING)
