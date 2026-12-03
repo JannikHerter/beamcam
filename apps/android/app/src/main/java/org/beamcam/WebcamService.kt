@@ -411,7 +411,7 @@ class WebcamService : Service() {
 
         /**
          * While paused, camera frames are skipped before the encoder, so what is queued stays
-         * decodable and no keyframe is needed. Called from the camera thread and the send loop.
+         * decodable and no keyframe is needed. Called from the encoder thread and the send loop.
          */
         private fun pauseInput(paused: Boolean) = synchronized(pauseLock) {
             if (inputPaused != paused) {

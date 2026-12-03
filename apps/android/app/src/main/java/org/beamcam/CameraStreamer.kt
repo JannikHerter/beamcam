@@ -40,7 +40,7 @@ class PreviewTarget(val surface: Surface)
 
 /**
  * Camera2 frames go straight into the hardware H.264 encoder's input surface, so no pixel data
- * passes through app code. Encoded access units are delivered on the camera thread via [onFrame].
+ * passes through app code. Encoded access units are delivered on the encoder thread via [onFrame].
  * While [preview] returns a surface, the camera also draws into it; call [previewChanged] when it does.
  */
 class CameraStreamer(
@@ -53,6 +53,9 @@ class CameraStreamer(
     private val cameraManager = context.getSystemService(CameraManager::class.java)
     private val thread = HandlerThread("camera").apply { start() }
     private val handler = Handler(thread.looper)
+    // Rebuilding the capture session blocks the camera thread for ~0.4 s. Output delivered there would
+    // arrive as one burst afterwards, which looks like a backed-up network to the sender.
+    private val encoderThread = HandlerThread("encoder").apply { start() }
     private val executor = Executor { handler.post(it) }
 
     private var encoder: MediaCodec? = null
@@ -156,6 +159,7 @@ class CameraStreamer(
             encoderSurface?.release()
             encoder = null
             encoderSurface = null
+            encoderThread.quitSafely()
             thread.quitSafely()
         }
     }
@@ -177,6 +181,14 @@ class CameraStreamer(
 
             override fun onOutputBufferAvailable(codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
                 if (released) return
+                try {
+                    deliver(codec, index, info)
+                } catch (_: IllegalStateException) {
+                    // [release] stopped the codec on the camera thread meanwhile.
+                }
+            }
+
+            private fun deliver(codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
                 val buffer = codec.getOutputBuffer(index)
                 if (buffer != null && info.size > 0) {
                     val bytes = ByteArray(info.size)
@@ -196,7 +208,7 @@ class CameraStreamer(
             }
 
             override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) = Unit
-        }, handler)
+        }, Handler(encoderThread.looper))
         codec.configure(mediaFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         encoderSurface = codec.createInputSurface()
         codec.start()
