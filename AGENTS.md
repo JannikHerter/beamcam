@@ -47,6 +47,7 @@ A webcam that lags behind the voice is broken. Prefer dropping frames over queue
   - `WebcamService.kt`: foreground service. Server socket, mDNS advertisement, sessions, approval.
   - `UdpLink.kt`: UDP video, resends and keyframe requests for one session. Send errors never end it.
   - `CameraStreamer.kt`: Camera2 into MediaCodec's input surface. No pixels pass through app code.
+    `Cameras.kt` names every camera for "Choose camera" in the menu (unit tested).
   - `Identity.kt`: the phone's TLS key in the Android keystore. `Secure.kt`: pairing code and UDP sealing.
   - `Protocol.kt`, `Orientation.kt`: wire format and rotation math (unit tested).
   - `MainActivity.kt`: Compose UI. It only reads `WebcamState` and sends intents to the service.

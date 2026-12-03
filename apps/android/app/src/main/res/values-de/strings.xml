@@ -29,6 +29,12 @@
     <string name="action_allow">Zulassen</string>
     <string name="action_deny">Nicht zulassen</string>
     <string name="menu_more">Mehr</string>
+    <string name="menu_choose_camera">Kamera auswählen</string>
+    <string name="camera_name_front">Frontkamera</string>
+    <string name="camera_name_back">Rückkamera</string>
+    <string name="camera_wide">%1$s, Weitwinkel</string>
+    <string name="camera_zoom">%1$s, Zoom</string>
+    <string name="camera_numbered">%1$s %2$d</string>
     <string name="menu_language">Sprache</string>
     <string name="language_system">Wie das Handy (%1$s)</string>
     <string name="menu_allowed_computers">Zugelassene Computer</string>

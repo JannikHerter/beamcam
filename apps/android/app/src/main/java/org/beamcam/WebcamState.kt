@@ -21,6 +21,8 @@ data class WebcamUiState(
     val status: WebcamStatus = WebcamStatus.Stopped,
     val port: Int = Protocol.DEFAULT_PORT,
     val facing: Facing = Facing.FRONT,
+    /** [Settings.cameraId] for [facing]. */
+    val cameraId: String? = null,
     /** Last problem worth telling the user about, cleared when they dismiss it. */
     val message: String? = null,
 )

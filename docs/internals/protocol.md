@@ -64,7 +64,8 @@ END reasons: `denied`, `timeout` (nobody answered), `busy`, `stopped` (user stop
 2. Known secret: go to 3. No secret: phone sends PENDING and asks the user; on Allow it pairs.
    Unknown secret: `END unknown`.
 3. Phone sends ACCEPT, opens the camera, sends CAMERA, then VIDEO continuously.
-4. CAMERA is sent again whenever the rotation or camera changes.
+4. CAMERA is sent again whenever the rotation or camera changes. Which camera on a side (wide angle,
+   zoom) is up to the phone; SET_CAMERA opens the one picked there for the asked side.
    The computer may send SET_CAMERA any time after ACCEPT; the phone ignores it before. Phones up
    to 0.2.0 also ignored it until the first CAMERA, so a computer that picks a camera at the start
    waits for that.

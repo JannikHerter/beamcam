@@ -36,6 +36,12 @@
     <string name="action_deny">Don’t allow</string>
 
     <string name="menu_more">More</string>
+    <string name="menu_choose_camera">Choose camera</string>
+    <string name="camera_name_front">Front camera</string>
+    <string name="camera_name_back">Back camera</string>
+    <string name="camera_wide">%1$s, wide angle</string>
+    <string name="camera_zoom">%1$s, zoom</string>
+    <string name="camera_numbered">%1$s %2$d</string>
     <string name="menu_language">Language</string>
     <string name="language_system">Same as this phone (%1$s)</string>
     <string name="menu_allowed_computers">Allowed computers</string>

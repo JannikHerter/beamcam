@@ -84,20 +84,21 @@ class CameraStreamer(
     @Volatile var ready = false
         private set
 
-    fun start(facing: Facing, onCameraReady: () -> Unit) = handler.post {
+    /** Opens [cameraId] if it is on the [facing] side, else that side's main camera. */
+    fun start(facing: Facing, cameraId: String?, onCameraReady: () -> Unit) = handler.post {
         try {
             startEncoder()
-            openCamera(facing, onCameraReady)
+            openCamera(facing, cameraId, onCameraReady)
         } catch (e: Exception) {
             Log.e(TAG, "start failed", e)
             onError(e.message ?: e.javaClass.simpleName)
         }
     }
 
-    fun switchCamera(facing: Facing, onCameraReady: () -> Unit) = handler.post {
+    fun switchCamera(facing: Facing, cameraId: String?, onCameraReady: () -> Unit) = handler.post {
         closeCamera()
         try {
-            openCamera(facing, onCameraReady)
+            openCamera(facing, cameraId, onCameraReady)
             requestKeyframe()
         } catch (e: Exception) {
             Log.e(TAG, "switch failed", e)
@@ -216,8 +217,8 @@ class CameraStreamer(
     }
 
     @SuppressLint("MissingPermission") // The service only starts streaming after CAMERA is granted.
-    private fun openCamera(facing: Facing, onCameraReady: () -> Unit) {
-        val id = pickCamera(facing) ?: throw IllegalStateException("No camera found")
+    private fun openCamera(facing: Facing, cameraId: String?, onCameraReady: () -> Unit) {
+        val id = pickCamera(cameraManager, facing, cameraId) ?: throw IllegalStateException("No camera found")
         val characteristics = cameraManager.getCameraCharacteristics(id)
         sensorOrientation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 0
         frontFacing = characteristics.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_FRONT
@@ -364,23 +365,28 @@ class CameraStreamer(
         camera = null
     }
 
-    private fun pickCamera(facing: Facing): String? = pickCamera(cameraManager, facing)
-
     companion object {
         private const val TAG = "CameraStreamer"
         private const val PREVIEW_HANDOVER_TIMEOUT_MS = 500L
 
-        private fun pickCamera(manager: CameraManager, facing: Facing): String? {
+        private fun pickCamera(manager: CameraManager, facing: Facing, cameraId: String?): String? {
             val wanted = if (facing == Facing.FRONT) CameraCharacteristics.LENS_FACING_FRONT else CameraCharacteristics.LENS_FACING_BACK
             val ids = manager.cameraIdList
-            return ids.firstOrNull { manager.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == wanted }
+            fun onSide(id: String) = manager.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING) == wanted
+            return cameraId?.takeIf { it in ids && onSide(it) }
+                ?: ids.firstOrNull(::onSide)
                 ?: ids.firstOrNull()
         }
 
-        /** Sensor orientation of the camera [start] opens for [facing]. */
-        fun sensorOrientation(context: Context, facing: Facing): Int = runCatching {
+        /** The camera [start] opens. */
+        fun pick(context: Context, facing: Facing, cameraId: String?): String? = runCatching {
+            pickCamera(context.getSystemService(CameraManager::class.java), facing, cameraId)
+        }.getOrNull()
+
+        /** Sensor orientation of the camera [start] opens. */
+        fun sensorOrientation(context: Context, facing: Facing, cameraId: String?): Int = runCatching {
             val manager = context.getSystemService(CameraManager::class.java)
-            pickCamera(manager, facing)?.let { manager.getCameraCharacteristics(it).get(CameraCharacteristics.SENSOR_ORIENTATION) }
+            pickCamera(manager, facing, cameraId)?.let { manager.getCameraCharacteristics(it).get(CameraCharacteristics.SENSOR_ORIENTATION) }
         }.getOrNull() ?: 0
 
         fun hasCamera(context: Context, facing: Facing): Boolean {

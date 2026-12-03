@@ -166,6 +166,11 @@ private fun App() {
     val unknownComputer = stringResource(R.string.unknown_computer)
     var allowedComputers by remember { mutableStateOf<List<AllowedComputer>?>(null) }
     var choosingLanguage by remember { mutableStateOf(false) }
+    var choosingCamera by remember { mutableStateOf(false) }
+    // Some camera details are only readable with the permission.
+    val cameras = remember(cameraGranted) { if (cameraGranted) Cameras.list(context) else emptyList() }
+    // Front and back already choose between the main cameras.
+    val moreCameras = cameras.size > cameras.map { it.facing }.distinct().size
     val scope = rememberCoroutineScope()
     val canUpdate = remember { AppUpdates.canUpdateItself(context) }
     var checkUpdates by remember { mutableStateOf(settings.checkUpdates) }
@@ -220,6 +225,7 @@ private fun App() {
             OverflowMenu(
                 onAllowedComputers = { allowedComputers = settings.allowedComputers() },
                 onLanguage = { choosingLanguage = true },
+                onChooseCamera = { choosingCamera = true }.takeIf { moreCameras && state.status != WebcamStatus.Stopped },
                 checkUpdates = if (canUpdate) checkUpdates == true else null,
                 onCheckUpdates = { setCheckUpdates(!(checkUpdates ?: false)) },
                 onTurnOff = { WebcamService.stop(context) },
@@ -233,6 +239,7 @@ private fun App() {
         CameraScreen(
             computerName = status.computerName,
             facing = state.facing,
+            cameraId = state.cameraId,
             onFacing = { WebcamService.setFacing(context, it) },
             onHidePreview = { setShowPreview(false) },
             onStop = { WebcamService.disconnect(context) },
@@ -308,6 +315,18 @@ private fun App() {
         )
     }
 
+    if (choosingCamera) {
+        CameraDialog(
+            cameras = cameras,
+            chosen = remember(state.facing, state.cameraId) { CameraStreamer.pick(context, state.facing, state.cameraId) },
+            onChoose = { camera ->
+                choosingCamera = false
+                WebcamService.setCamera(context, camera)
+            },
+            onDismiss = { choosingCamera = false },
+        )
+    }
+
     if (choosingLanguage) {
         LanguageDialog(
             chosen = AppLanguage.chosen(context),
@@ -371,6 +390,44 @@ private fun AllowedComputersDialog(
             null
         },
     )
+}
+
+@Composable
+private fun CameraDialog(cameras: List<PhoneCamera>, chosen: String?, onChoose: (PhoneCamera) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.menu_choose_camera)) },
+        text = {
+            Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
+                for (camera in cameras) {
+                    val selected = camera.id == chosen
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .selectable(selected = selected, role = Role.RadioButton, onClick = { if (selected) onDismiss() else onChoose(camera) }),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = selected, onClick = null)
+                        Text(cameraName(camera), modifier = Modifier.padding(start = 16.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun cameraName(camera: PhoneCamera): String {
+    val side = stringResource(if (camera.facing == Facing.FRONT) R.string.camera_name_front else R.string.camera_name_back)
+    val named = when (camera.lens) {
+        Lens.WIDE -> stringResource(R.string.camera_wide, side)
+        Lens.ZOOM -> stringResource(R.string.camera_zoom, side)
+        Lens.MAIN, Lens.OTHER -> side
+    }
+    return if (camera.number > 0) stringResource(R.string.camera_numbered, named, camera.number) else named
 }
 
 @Composable
@@ -449,6 +506,8 @@ private fun UpdateCard(asking: Boolean, status: UpdateStatus, onAnswer: (Boolean
 private fun OverflowMenu(
     onAllowedComputers: () -> Unit,
     onLanguage: () -> Unit,
+    /** Null hides "Choose camera". */
+    onChooseCamera: (() -> Unit)?,
     checkUpdates: Boolean?,
     onCheckUpdates: () -> Unit,
     onTurnOff: () -> Unit,
@@ -460,6 +519,9 @@ private fun OverflowMenu(
     }
     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
         DropdownMenuItem(text = { Text(stringResource(R.string.menu_allowed_computers)) }, onClick = { open = false; onAllowedComputers() })
+        if (onChooseCamera != null) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.menu_choose_camera)) }, onClick = { open = false; onChooseCamera() })
+        }
         DropdownMenuItem(text = { Text(stringResource(R.string.menu_language)) }, onClick = { open = false; onLanguage() })
         if (checkUpdates != null) {
             DropdownMenuItem(
@@ -605,6 +667,7 @@ private fun StreamingScreen(
 private fun CameraScreen(
     computerName: String,
     facing: Facing,
+    cameraId: String?,
     onFacing: (Facing) -> Unit,
     onHidePreview: () -> Unit,
     onStop: () -> Unit,
@@ -623,7 +686,7 @@ private fun CameraScreen(
                 val height = maxHeight
                 // Toward the top (or start), leaving the rest for the controls. Always this first child, so
                 // turning the phone keeps the preview's surface and the camera session.
-                Box(Modifier.align(if (wide) Alignment.CenterStart else Alignment.TopCenter)) { CameraPreview(facing) }
+                Box(Modifier.align(if (wide) Alignment.CenterStart else Alignment.TopCenter)) { CameraPreview(facing, cameraId) }
                 Row(
                     // Held sideways the buttons take the right edge; keep the menu clear of them.
                     Modifier.align(Alignment.TopStart).fillMaxWidth().padding(8.dp).padding(end = if (wide) CameraButtonWidth + 16.dp else 0.dp),
@@ -726,10 +789,10 @@ private fun WhiteSystemBarIcons() {
 
 /** What the camera sends, drawn by the camera itself into a surface the streaming session also targets. */
 @Composable
-private fun CameraPreview(facing: Facing) {
+private fun CameraPreview(facing: Facing, cameraId: String?) {
     val context = LocalContext.current
     val format = WebcamService.FORMAT
-    val sensor = remember(facing) { CameraStreamer.sensorOrientation(context, facing) }
+    val sensor = remember(facing, cameraId) { CameraStreamer.sensorOrientation(context, facing, cameraId) }
     val portrait = previewIsPortrait(sensor, displayRotation())
     val ratio = if (portrait) format.height.toFloat() / format.width else format.width.toFloat() / format.height
     val description = stringResource(R.string.preview_description)
