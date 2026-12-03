@@ -64,8 +64,10 @@ A UDP send error is just a lost datagram (`UdpLink.kt`); only the heartbeat or T
   Android's autotuned buffers held seconds of video and replayed it as a long freeze. Each such
   backup lowers the bitrate (`BitrateController.kt`) to what got through, never below 0.5 Mbit/s;
   calm seconds raise it again by 20% up to 4 Mbit/s. Measured on a 2.4 GHz link carrying ~0.5–0.8 Mbit/s,
-  this took lag from ~6.5 s to ~0.15 s and frame rate from 5 to 24 fps. The computer's queues are
-  leaky and keep two buffers.
+  this took lag from ~6.5 s to ~0.15 s and frame rate from 5 to 24 fps.
+- Keyframes are rare (every 10 s) because on such a link each one is a visible stutter. A computer
+  whose decoder falls behind skips to the next keyframe and asks for it (SEND_KEYFRAME), so it
+  never waits for the periodic one. After decoding, the computer's queues are leaky and keep two buffers.
 - No `videorate` on the computer: it holds each frame until the next arrives (one frame of
   latency). The frame rate is declared in the `appsrc` caps instead.
 - The phone sends frames in sensor orientation plus a `rotation`. The computer rotates and then

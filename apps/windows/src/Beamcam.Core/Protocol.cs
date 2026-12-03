@@ -45,6 +45,7 @@ public static class Protocol
     public const byte Camera = 0x05;
     public const byte Pending = 0x06;
     public const byte SetCamera = 0x10;
+    public const byte SendKeyframe = 0x11;
 
     public const byte FlagKeyframe = 0x01;
     public const byte FlagConfig = 0x02;

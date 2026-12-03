@@ -245,6 +245,7 @@ class WebcamService : Service() {
         private val queuedFrames = AtomicInteger()
         private val pauseLock = Any()
         @Volatile private var inputPaused = false
+        private var lastKeyframeRequest = 0L
         @Volatile private var quadrant = 0
         @Volatile private var lastRotation = -1
         @Volatile private var endReason: String? = null
@@ -461,6 +462,12 @@ class WebcamService : Service() {
                         settings.facing = facing
                         WebcamState.update { it.copy(facing = facing) }
                         switchCamera(facing)
+                    } else if (message.type == Protocol.SEND_KEYFRAME && accepted) {
+                        val now = SystemClock.elapsedRealtime()
+                        if (now - lastKeyframeRequest > UdpLink.KEYFRAME_REQUEST_INTERVAL_MS) {
+                            lastKeyframeRequest = now
+                            streamer?.requestKeyframe()
+                        }
                     }
                 }
             } catch (e: IOException) {

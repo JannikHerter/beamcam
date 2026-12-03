@@ -168,6 +168,22 @@ public class SessionTests
     }
 
     [Fact]
+    public void KeyframeRequestsAreSpacedOut()
+    {
+        var phone = new FakePhone([FakePhone.Accept()], holdOpen: true);
+        var (session, recorder) = RunSession(phone.Port, new MemoryPairings(Known()), wait: false);
+        Assert.True(SpinWait.SpinUntil(() => recorder.Snapshot().Any(e => (string)e[0] == "accept"), Wait));
+        session.RequestKeyframe();
+        session.RequestKeyframe();
+        Assert.True(SpinWait.SpinUntil(() => { lock (phone.Later) return phone.Later.Count > 0; }, Wait));
+        Thread.Sleep(100);
+        session.Close();
+        Assert.True(recorder.Done.Wait(Wait));
+        lock (phone.Later)
+            Assert.Equal([Protocol.SendKeyframe], phone.Later.Select(m => m.Type));
+    }
+
+    [Fact]
     public void UnreachablePhone()
     {
         var probe = new TcpListener(IPAddress.Loopback, 0);

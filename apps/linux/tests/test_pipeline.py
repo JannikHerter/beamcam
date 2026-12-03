@@ -9,7 +9,7 @@ gi.require_version("GstApp", "1.0")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import GdkPixbuf, Gst  # noqa: E402
 
-from beamcam.pipeline import Pipeline  # noqa: E402
+from beamcam.pipeline import MAX_QUEUED, Pipeline  # noqa: E402
 
 Gst.init(None)
 
@@ -67,6 +67,25 @@ class PipelineTest(unittest.TestCase):
         # Left edge is a black border (YUV->RGB rounding leaves values near 0); the middle has the pattern.
         self.assertLess(max(pixels[row : row + 3]), 16)
         self.assertGreater(max(pixels[row + 640 * 3 : row + 640 * 3 + 3]), 64)
+
+    def test_skips_to_the_next_keyframe_when_decoding_falls_behind(self):
+        pipeline = Pipeline(1280, 720, 30, device=None)
+        queued = [0]
+        pipeline._queued = lambda: queued[0]
+        pushed = []
+        pipeline._src.emit = lambda _signal, buffer: pushed.append(buffer)
+        self.assertTrue(pipeline.push(b"k", keyframe=True))
+        queued[0] = MAX_QUEUED
+        # Fell behind: skipped, but no keyframe asked for while the decoder is still busy.
+        self.assertTrue(pipeline.push(b"p"))
+        self.assertTrue(pipeline.push(b"k", keyframe=True))
+        queued[0] = 0
+        # Caught up: ask for a keyframe until one comes.
+        self.assertFalse(pipeline.push(b"p"))
+        self.assertFalse(pipeline.push(b"p"))
+        self.assertTrue(pipeline.push(b"k", keyframe=True))
+        self.assertTrue(pipeline.push(b"p"))
+        self.assertEqual(len(pushed), 3)
 
 
 if __name__ == "__main__":

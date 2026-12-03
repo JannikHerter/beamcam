@@ -163,6 +163,7 @@ class Session:
         self._closed = threading.Event()
         self._outbox: list[bytes] = []
         self._outbox_lock = threading.Lock()
+        self._keyframe_asked = float("-inf")
         self._thread = threading.Thread(target=self._run, name=f"session-{host}", daemon=True)
 
     def start(self) -> None:
@@ -178,6 +179,15 @@ class Session:
     def set_camera(self, facing: str) -> None:
         with self._outbox_lock:
             self._outbox.append(protocol.encode_json(protocol.SET_CAMERA, {"facing": facing}))
+
+    def request_keyframe(self) -> None:
+        """Ask the phone for a keyframe, at most every KEYFRAME_RETRY; call again until one arrives."""
+        with self._outbox_lock:
+            now = time.monotonic()
+            if now - self._keyframe_asked < KEYFRAME_RETRY:
+                return
+            self._keyframe_asked = now
+            self._outbox.append(protocol.encode_json(protocol.SEND_KEYFRAME, {}))
 
     def _flush(self, sock: socket.socket) -> None:
         with self._outbox_lock:

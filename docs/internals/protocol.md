@@ -52,6 +52,7 @@ JSON payloads are UTF-8 objects.
 | 0x04 | VIDEO | phone → computer | `u64 pts µs | u8 flags | H.264 Annex-B access unit` |
 | 0x05 | CAMERA | phone → computer | `{"rotation":0|90|180|270,"facing":"front"|"back"}` |
 | 0x10 | SET_CAMERA | computer → phone | `{"facing":"front"|"back"}` |
+| 0x11 | SEND_KEYFRAME | computer → phone | `{}`: its decoder skipped frames and waits for a keyframe |
 
 END reasons: `denied`, `timeout` (nobody answered), `busy`, `stopped` (user stopped on the phone),
 `camera` (camera failed), `protocol` (version mismatch), `replaced` (see Transport), `unknown`
@@ -67,6 +68,9 @@ END reasons: `denied`, `timeout` (nobody answered), `busy`, `stopped` (user stop
    The computer may send SET_CAMERA any time after ACCEPT; the phone ignores it before. Phones up
    to 0.2.0 also ignored it until the first CAMERA, so a computer that picks a camera at the start
    waits for that.
+   The computer sends SEND_KEYFRAME when decoding fell behind and it skips to the next keyframe,
+   again every 250 ms until one arrives; the phone answers at most one per 200 ms. Phones up to
+   0.3.0 ignore it, but they send a keyframe every 2 s anyway.
 5. Either side closes the socket to end. The computer treats 8 s without video as a lost connection.
 
 ## UDP video
@@ -108,6 +112,8 @@ stale video).
 
 - `flags`: bit 0 keyframe, bit 1 codec config (never sent alone).
 - Every keyframe starts with SPS and PPS, so decoding can begin at any keyframe.
+- Keyframes come when asked for (FEEDBACK over UDP, SEND_KEYFRAME on TCP), after a camera switch,
+  and otherwise every 10 s: on a slow link each one is a stutter.
 - Frames are in sensor orientation. Rotating clockwise by CAMERA `rotation` makes them upright.
 - When the network is slow the phone lowers its bitrate and skips camera frames before encoding,
   so frames may arrive less often than `fps`. If its queue still fills up, it skips frames up to the next keyframe.

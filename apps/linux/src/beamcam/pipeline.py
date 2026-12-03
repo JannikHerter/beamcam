@@ -16,6 +16,8 @@ log = logging.getLogger(__name__)
 # Software decoders only: the stream is small, and VA-API decoders add setup failures
 # without a noticeable gain at 720p.
 DECODERS = ("avdec_h264", "openh264dec")
+# Frames waiting for the decoder before it counts as fallen behind: about a quarter second.
+MAX_QUEUED = 8
 
 # GstVideoOrientationMethod values for a clockwise rotation in degrees.
 _DIRECTION = {0: 0, 90: 1, 180: 2, 270: 3}
@@ -78,9 +80,11 @@ class Pipeline:
             # Declaring the rate here instead of using videorate saves a frame of latency:
             # videorate holds every frame until the next one arrives.
             caps=Gst.Caps.from_string(f"video/x-h264,stream-format=byte-stream,alignment=au,framerate={fps}/1"),
+            # push() keeps the queue far below this; dropping data here would break decoding.
             max_bytes=4 * 1024 * 1024,
-            leaky_type=2,  # downstream: drop the oldest data if the decoder falls behind
+            leaky_type=2,  # downstream: drop the oldest data
         )
+        self._skipping = False
         decoder = self._decoder()
         self._flip = _make("videoflip", "flip")
         chain = [
@@ -179,8 +183,25 @@ class Pipeline:
         self.pipeline.set_state(Gst.State.NULL)
         self.pipeline.get_bus().remove_signal_watch()
 
-    def push(self, data: bytes) -> None:
+    def push(self, data: bytes, keyframe: bool = False) -> bool:
+        """Queue one access unit for decoding. When decoding falls behind, frames are skipped until
+        the decoder has caught up and a keyframe comes (later frames need the skipped ones).
+        False means it waits for that keyframe now: ask the phone for one."""
+        queued = self._queued()
+        if not self._skipping and queued >= MAX_QUEUED:
+            log.info("decoding fell behind; skipping to the next keyframe")
+            self._skipping = True
+        if self._skipping:
+            if queued > 0:
+                return True
+            if not keyframe:
+                return False
+            self._skipping = False
         self._src.emit("push-buffer", Gst.Buffer.new_wrapped(data))
+        return True
+
+    def _queued(self) -> int:
+        return self._src.get_property("current-level-buffers")
 
     def set_rotation(self, degrees: int) -> None:
         self._flip.set_property("video-direction", _DIRECTION.get(degrees, 0))

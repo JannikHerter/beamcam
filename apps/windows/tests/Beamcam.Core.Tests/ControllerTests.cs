@@ -7,7 +7,7 @@ public class ControllerTests
 {
     static readonly byte[] SecretBytes = Enumerable.Range(0, 32).Select(i => (byte)i).ToArray();
 
-    sealed class FakeOutput(bool fail) : IVideoOutput
+    sealed class FakeOutput(bool fail, bool behind = false) : IVideoOutput
     {
         public StreamInfo? Started;
         public readonly List<VideoFrame> Frames = [];
@@ -21,7 +21,11 @@ public class ControllerTests
             Started = info;
         }
 
-        public void Push(VideoFrame frame) => Frames.Add(frame);
+        public bool Push(VideoFrame frame)
+        {
+            Frames.Add(frame);
+            return !behind;
+        }
         public void SetRotation(int degrees) => Rotation = degrees;
         public long FramesDecoded => Frames.Count;
         public void Dispose() => Disposed = true;
@@ -68,6 +72,20 @@ public class ControllerTests
         Assert.Equal(270, output.Rotation);
         Assert.Equal([1, 2], output.Frames.Select(f => f.Data[0]));
         Assert.True(output.Disposed);
+    }
+
+    [Fact]
+    public void AsksForAKeyframeWhenDecodingFellBehind()
+    {
+        var phone = new FakePhone([FakePhone.Accept(), Protocol.EncodeVideo(1, 0, [1])], holdOpen: true);
+        var events = new Events();
+        var controller = new Controller("127.0.0.1", phone.Port, "pc", _ => new FakeOutput(fail: false, behind: true), events,
+            new MemoryPairings(new() { [FakePhone.Fingerprint] = SecretBytes }), action => action());
+        controller.Start();
+        Assert.True(SpinWait.SpinUntil(() => { lock (phone.Later) return phone.Later.Count > 0; }, TimeSpan.FromSeconds(10)));
+        controller.Stop();
+        lock (phone.Later)
+            Assert.Equal(Protocol.SendKeyframe, phone.Later[0].Type);
     }
 
     [Fact]

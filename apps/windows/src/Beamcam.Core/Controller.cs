@@ -6,8 +6,9 @@ public interface IVideoOutput : IDisposable
 {
     /// <summary>Called once, on the session thread, when the phone accepted. Throws VideoException.</summary>
     void Start(StreamInfo info);
-    /// <summary>Must not block: called on the network threads.</summary>
-    void Push(VideoFrame frame);
+    /// <summary>Must not block: called on the network threads. When decoding falls behind, frames are
+    /// skipped up to the next keyframe; false means it waits for that keyframe now, so the phone is asked.</summary>
+    bool Push(VideoFrame frame);
     void SetRotation(int degrees);
     long FramesDecoded { get; }
 }
@@ -99,8 +100,11 @@ public sealed class Controller : ISessionListener
 
     public void OnFrame(VideoFrame frame)
     {
+        bool used;
         lock (_lock)
-            _output?.Push(frame);
+            used = _output?.Push(frame) ?? true;
+        if (!used)
+            Session.RequestKeyframe();
     }
 
     public void OnCamera(int rotation, string facing)
